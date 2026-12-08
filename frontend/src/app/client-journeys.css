@@ -1,6 +1,6 @@
 .journey-screen {
-  background: #f7f3ee;
-  color: #281c16;
+  background: rgb(var(--canvas));
+  color: rgb(var(--ink));
   position: fixed;
   inset: 0;
   z-index: 40;
@@ -12,12 +12,13 @@
 .journey-header {
   padding: 20px;
   flex: none;
-  height: 124px;
+  min-height: 112px;
+  border-bottom: 1px solid rgb(var(--border));
 }
 .journey-header > p {
   font-size: 12px;
   line-height: 20px;
-  color: #6a584d;
+  color: rgb(var(--muted));
   margin-bottom: 16px;
 }
 .journey-header > div {
@@ -67,9 +68,9 @@
 .journey-field input,
 .journey-field select,
 .journey-field textarea {
-  background: white;
-  border: 1px solid #8b7465;
-  border-radius: 6px;
+  background: rgb(var(--surface));
+  border: 1px solid rgb(var(--input-border));
+  border-radius: var(--radius-lg);
   padding: 12px 16px;
   width: 100%;
   min-height: 48px;
@@ -89,9 +90,9 @@
   align-items: center;
   justify-content: center;
   min-height: 48px;
-  border-radius: 9999px;
-  background: #643b29;
-  color: white;
+  border-radius: var(--radius-lg);
+  background: var(--action-gradient);
+  color: rgb(var(--inverse));
   padding: 12px 16px;
   text-align: center;
 }
@@ -104,8 +105,8 @@
   display: flex;
   height: calc(84px + env(safe-area-inset-bottom));
   padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
-  background: white;
-  border-top: 1px solid #ded3c9;
+  background: rgb(var(--surface));
+  border-top: 1px solid rgb(var(--border));
 }
 .journey-nav > a {
   width: 25%;
@@ -116,7 +117,7 @@
   gap: 4px;
   font-size: 12px;
   line-height: 16px;
-  color: #6a584d;
+  color: rgb(var(--muted));
 }
 .journey-directory {
   display: flex;
@@ -126,7 +127,9 @@
   overflow: auto;
 }
 .journey-directory a {
-  display: block;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
   padding: 8px;
   text-decoration: underline;
 }
@@ -134,7 +137,7 @@
   font-size: 12px;
   padding: 4px 8px;
   border-radius: 9999px;
-  background: #f0e7de;
+  background: rgb(var(--primary-tint));
 }
 .journey-body .search-budget {
   width: 100%;
@@ -160,7 +163,7 @@
 }
 @media (min-width: 768px) {
   .journey-screen {
-    border-inline: 1px solid #ded3c9;
+    border-inline: 1px solid rgb(var(--border));
   }
 }
 
@@ -169,7 +172,7 @@
 .live-staff-record {
   background: rgb(var(--surface));
   border: 1px solid rgb(var(--border));
-  border-radius: 16px;
+  border-radius: var(--radius-xl);
   padding: 20px;
   display: flex;
   flex-direction: column;
@@ -206,7 +209,9 @@
   gap: 12px;
 }
 .staff-live h1 {
-  font-size: 28px;
+  font-size: 30px;
+  font-weight: 720;
+  letter-spacing: -0.035em;
   line-height: 1.2;
 }
 .staff-live h2 {

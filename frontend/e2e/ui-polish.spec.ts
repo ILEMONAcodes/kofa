@@ -40,17 +40,17 @@ test("primary browse and record actions use brown with light text while secondar
     name: "Explore all properties",
     exact: true,
   });
-  await expect(explore).toHaveCSS("background-color", "rgb(100, 59, 41)");
-  await expect(explore).toHaveCSS("color", "rgb(255, 255, 255)");
+  await expect(explore).toHaveCSS("background-color", "rgb(74, 37, 17)");
+  await expect(explore).toHaveCSS("color", "rgb(255, 246, 236)");
   await page.goto("/account/inquiries");
   const open = page
     .getByRole("button", { name: "Open record →", exact: true })
     .first();
-  await expect(open).toHaveCSS("background-color", "rgb(100, 59, 41)");
-  await expect(open).toHaveCSS("color", "rgb(255, 255, 255)");
+  await expect(open).toHaveCSS("background-color", "rgb(74, 37, 17)");
+  await expect(open).toHaveCSS("color", "rgb(255, 246, 236)");
   await expect(
     page.getByRole("button", { name: "Back", exact: true }),
-  ).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  ).toHaveCSS("background-color", "rgb(255, 250, 244)");
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");

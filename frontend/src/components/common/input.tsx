@@ -1,8 +1,10 @@
-import { useId, type InputHTMLAttributes } from "react";
+import { useId, type ReactNode, type InputHTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
 type Props = InputHTMLAttributes<HTMLInputElement> & {
   label: string;
   prefix?: string;
+  leadingIcon?: ReactNode;
+  trailingAction?: ReactNode;
   error?: string;
   hint?: string;
   labelClassName?: string;
@@ -10,6 +12,8 @@ type Props = InputHTMLAttributes<HTMLInputElement> & {
 export function Input({
   label,
   prefix,
+  leadingIcon,
+  trailingAction,
   error,
   hint,
   id,
@@ -31,11 +35,13 @@ export function Input({
     <input
       {...props}
       id={inputId}
-      aria-invalid={Boolean(error) || undefined}
+      aria-invalid={error ? true : props["aria-invalid"]}
       aria-describedby={description}
       className={cn(
         "field-control",
         prefix && "input-prefixed",
+        Boolean(leadingIcon) && "field-with-icon",
+        Boolean(trailingAction) && "field-with-action",
         error && "border-danger",
         className,
       )}
@@ -49,12 +55,15 @@ export function Input({
       >
         {label}
       </label>
-      {prefix ? (
+      {prefix || leadingIcon || trailingAction ? (
         <div className="input-prefix-control">
-          <span className="input-prefix-symbol" aria-hidden="true">
-            {prefix}
-          </span>
+          {(prefix || leadingIcon) && (
+            <span className="input-prefix-symbol" aria-hidden="true">
+              {leadingIcon ?? prefix}
+            </span>
+          )}
           {control}
+          {trailingAction && <div className="field-action">{trailingAction}</div>}
         </div>
       ) : (
         control

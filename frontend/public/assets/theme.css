@@ -1,0 +1,72 @@
+:root {
+  color-scheme: light;
+  --canvas: 246 239 232;
+  --surface: 255 250 244;
+  --ink: 30 18 12;
+  --muted: 110 88 75;
+  --primary: 93 46 22;
+  --primary-tint: 241 227 215;
+  --border: 213 190 172;
+  --input-border: 158 119 94;
+  --frame: 178 129 96;
+  --action: 74 37 17;
+  --action-hover: 58 28 13;
+  --action-gradient: linear-gradient(135deg, rgb(var(--action)), rgb(var(--action-hover)));
+  --accent: 229 194 162;
+  --accent-hover: 240 215 191;
+  --success: 53 99 68;
+  --warning: 125 75 23;
+  --danger: 166 46 37;
+  --glow: 209 148 97;
+  --art-opacity: 0.44;
+  --art-filter: none;
+  --shadow-strength: 0.12;
+
+  --inverse: 255 246 236;
+  --on-accent: 45 24 14;
+  --footer: 57 29 17;
+  --scrim: 18 9 5;
+  --home-overlay: 31 17 10;
+  --home-card-overlay: 20 10 5;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 24px;
+  --radius-shell: 32px;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: 20 13 9;
+  --surface: 36 22 15;
+  --ink: 247 239 232;
+  --muted: 193 169 152;
+  --primary: 237 174 126;
+  --primary-tint: 56 34 23;
+  --border: 105 68 49;
+  --input-border: 163 107 75;
+  --frame: 196 131 87;
+  --action: 146 78 42;
+  --action-hover: 116 56 29;
+  --accent: 229 183 145;
+  --accent-hover: 244 204 173;
+  --success: 156 209 170;
+  --warning: 246 197 132;
+  --danger: 255 171 156;
+  --glow: 173 91 48;
+  --art-opacity: 0.56;
+  --art-filter: grayscale(1) invert(1) sepia(1) saturate(2);
+  --shadow-strength: 0.42;
+}
+
+[data-theme="dark"] :is(
+  img[src^="/assets/mobile-"],
+  img[src^="/assets/client-logo"],
+  img[src^="/assets/kofa-logo.svg"],
+  img[src^="/assets/kofa-mark"],
+  img[src^="/assets/search-logo-header"],
+  img[src^="/assets/search-chevron"],
+  img[src^="/assets/listing-check"]
+) {
+  filter: grayscale(1) brightness(0) invert(0.88) sepia(0.24) saturate(1.55);
+}

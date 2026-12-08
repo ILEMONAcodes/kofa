@@ -102,6 +102,7 @@ export function MobileHome({
           </p>
         </aside>
         <HomeLink href="/list-your-property">List your property</HomeLink>
+        <Link href="/settings" className="text-action self-start">Settings</Link>
       </section>
     </div>
   );

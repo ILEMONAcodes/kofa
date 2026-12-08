@@ -20,7 +20,9 @@ export function SiteHeader() {
         >
           <Link href="/properties">Explore properties</Link>
           <Link href="/landlord">List your property</Link>
-          <Link href="/account">My account</Link><AssistantTrigger/>
+          <Link href="/account">My account</Link>
+          <Link href="/settings">Settings</Link>
+          <AssistantTrigger />
         </nav>
       </div>
     </header>

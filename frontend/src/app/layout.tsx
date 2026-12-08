@@ -5,6 +5,7 @@ import {
 } from "@/components/access/local-access";
 import { MobileAppChrome } from "@/components/mobile/app-shell";
 import type { Metadata, Viewport } from "next";
+import { themeBootstrap } from "@/lib/theme";
 import localFont from "next/font/local";
 import "./globals.css";
 const dmSans = localFont({
@@ -34,7 +35,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#643B29",
+  themeColor: "#4A2511",
 };
 export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
@@ -53,8 +54,12 @@ export default function RootLayout({
   return (
     <html
       lang="en-NG"
+      suppressHydrationWarning
       className={`${dmSans.variable} ${instrumentSerif.variable}`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeBootstrap }} />
+      </head>
       <body>
         <a
           href="#main-content"

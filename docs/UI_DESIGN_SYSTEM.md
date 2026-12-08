@@ -1,6 +1,6 @@
 # UI Design System
 
-**Owner:** Developer 1 (Frontend) · **Status:** Draft v0.2 — full FE-1.4 still pending. Product name is **Kof'a** ("the doorway to your home", ADR-018). On 2026-10-26 the developer selected a brown/cream logo reference and an editorial, photograph-led direction, and explicitly authorized Developer 2 to implement the shared Figma refresh. SVG logo recreations are in `docs/assets/`; see [brand handoff](FIGMA_BRAND_REFRESH.md). Domain remains open under OQ-01.
+**Owner:** Developer 1 (Frontend) · **Status:** Draft v0.3 — mobile theme refresh. Product name is **Kof'a** ("the doorway to your home", ADR-018). On 2026-10-26 the developer selected a brown/cream logo reference and an editorial, photograph-led direction, and explicitly authorized Developer 2 to implement the shared Figma refresh. SVG logo recreations are in `docs/assets/`; see [brand handoff](FIGMA_BRAND_REFRESH.md). Domain remains open under OQ-01.
 
 Backend reviews this file only to confirm that every field a screen needs exists in the API contract. Backend does not redesign screens (rule 2).
 
@@ -15,25 +15,20 @@ Backend reviews this file only to confirm that every field a screen needs exists
 
 ## 2. Design tokens (CSS variables → Tailwind theme)
 
-| Token | Value (selected direction) | Use |
+Shared variables live in `frontend/public/assets/theme.css`, including for the standalone public property 404. Tailwind exposes the same colors. Light is the initial theme. Settings → Appearance applies the choice immediately and stores it on the current browser under `kofa-theme`. Direct visits and other tabs use the stored choice.
+
+| Semantic role | Light | Dark |
 |---|---|---|
-| `--color-primary-600` | `#643B29` | Brown primary actions, links, logo |
-| `--color-primary-700` | `#40271D` | Hover/pressed, dark footer |
-| `--color-primary-50` | `#F0E7DE` | Warm tints, selected rows |
-| `--color-accent-500` | `#E8C8A8` | Tan action background with dark text |
-| `--color-success-600` | `#356344` | Verified, success |
-| `--color-warning-600` | `#85551A` | Warnings, stale availability |
-| `--color-danger-600` | `#A62E25` | Errors, destructive |
-| `--color-neutral-900` | `#281C16` | Espresso body text |
-| `--color-neutral-600` | `#6A584D` | Secondary text |
-| `--color-neutral-200` | `#DED3C9` | Decorative borders |
-| `--color-neutral-500` | `#8B7465` | Input boundaries; not body text |
-| `--color-neutral-50` | `#F7F3EE` | Cream app background |
-| `--color-white` | `#FFFFFF` | Surfaces and inverse text |
+| Canvas | `#F6EFE8` | `#140D09` |
+| Surface | `#FFFAF4` | `#24160F` |
+| Ink | `#1E120C` | `#F7EFE8` |
+| Muted ink | `#6E584B` | `#C1A998` |
+| Links and focus | `#5D2E16` | `#EDAE7E` |
+| Sheet border | `#B28160` | `#C48357` |
+| Action gradient | `#4A2511` → `#3A1C0D` | `#924E2A` → `#74381D` |
+| Action and photo caption text | `#FFF6EC` | `#FFF6EC` |
 
-FE-1.4 must verify every text/background pair for AA contrast (≥ 4.5:1 body, ≥ 3:1 large text/UI) and record results here.
-
-Selected pairs calculated on 2026-10-26: white/brown 9.55:1; white/hover 13.76:1; white/danger 6.91:1; espresso/white 16.56:1; espresso/cream 14.99:1; secondary/white 6.74:1; secondary/cream 6.10:1; brown/tint 7.82:1; success/tint 5.69:1; warning/cream 5.74:1; danger/cream 6.26:1; espresso/tan 10.46:1; brown/cream 8.64:1. Input boundary/white is 4.39:1, meeting the 3:1 UI threshold. These checks do not replace a rendered accessibility audit or cover every photograph-backed text pixel.
+Calculated contrast in Light / Dark: ink on canvas 16.07 / 16.92, muted ink on surface 6.40 / 7.85, links on surface 10.83 / 9.16, inverse text on the lightest action gradient stop 12.56 / 5.87, and input boundary on surface 3.85 / 3.98. Photography has a dedicated scrim and cream caption color.
 
 | Scale | Tokens |
 |---|---|
@@ -48,7 +43,7 @@ Selected pairs calculated on 2026-10-26: white/brown 9.55:1; white/hover 13.76:1
 
 **Visual flow:** Large architecture photography → search → image-led property cards → process/trust → closing action → dark brown footer. Keep factual verification and full price/period information. Use gradients behind photo-overlay copy; do not invent testimonials.
 
-**Action hierarchy and product copy:** Use the original brown primary button with inverse text for key browse, record and progression actions. Keep Back, Cancel, Clear and other secondary controls quieter. Keep mock/design-reference labels and implementation notes in repository handoffs; user-facing failures must still clearly state when nothing was submitted or saved, and must not link failed operations to success states.
+**Action hierarchy and product copy:** Use the theme-aware primary button with cream text for key browse, record and progression actions. Keep Back, Cancel, Clear and other secondary controls quieter. Keep mock/design-reference labels and implementation notes in repository handoffs; user-facing failures must still clearly state when nothing was submitted or saved, and must not link failed operations to success states.
 
 **Photo-card captions:** Explicitly use the inverse text token over the original image gradient, including inside light mobile sections. Show full titles, prices with the correct rent period or one-time sale amount, facts and location; do not hide them with truncation. At tablet widths, reduce columns to keep captions readable.
 
@@ -161,6 +156,7 @@ Every badge has a text label; colour is never the only signal.
 | Public | `/report` | Report a suspicious listing | FE-6.16 |
 | Public | `/policies/terms`, `/privacy`, `/fees`, `/verification`, `/refunds` | Policy pages | FE-6.26 |
 | Auth | `/login`, `/register`, `/forgot-password`, `/reset-password` | Auth | FE-3.5 |
+| Public | `/settings` | Device appearance | FE-2.3 |
 | Client | `/account/inquiries`, `/account/inquiries/[id]` | Inquiries + thread | FE-5.7 |
 | Client | `/account/appointments` | Inspections | FE-6.5 |
 | Client | `/account/transactions` | Transaction summary | FE-6.11 |
@@ -285,3 +281,18 @@ Public navigation has one sign-in entry and no staff/admin link or role selector
 ### Database-backed sign-in (2026-10-31)
 
 Supersedes the review setup above. Keep the shared login, original brown/cream palette and existing mobile app shell. Password creation/change/sign-in fields use a minimum of 8 characters, maximum 128, matching contract v0.3.0. Name/phone and explicit policy-version consent are required at registration. Backend validation appears inline; loading disables submissions; reset/verification follow actual single-use links. Admin Users now creates and activates/deactivates real database accounts. No public role selector or staff/admin entrance link is added. Private configuration belongs in `backend/.env`; only server-side `API_ORIGIN` is needed by Next.js.
+
+## 22. Mobile Light and Dark reference screens — 2026-12-08
+
+The supplied Light and Dark mobile login images set the benchmark for the espresso and parchment canvases, copper-framed form sheet, quiet back and location header, and action order. The existing Kof’a logo and DM Sans remain the app’s identity. The architectural accent is represented by `frontend/public/assets/auth-architecture.webp`, an illustration of a contemporary Abuja home with a faint row of distant houses. The same illustration adapts to the selected theme. It was generated using built-in ImageGen from the visual references, with a transparent background, an open center for live text, and no interface artwork.
+
+Authentication and device settings share the canvas header and sheet. Email fields have a leading icon. Password fields include a 44 px Show or Hide action while retaining the field’s accessible label, validation, and autocomplete. Recovery, registration, browsing, and landlord links retain their existing destinations. The landlord wizard uses the same sheet and keeps its step actions within thumb reach.
+
+The Appearance radio group lives at `/settings`. Home, Help, public navigation, Account, and workspace menus link to Settings. The navigation links open Settings directly.
+
+<details>
+<summary>Artwork generation prompt</summary>
+
+> Create one transparent PNG decorative architectural drawing for Kof’a, a Nigerian property marketplace, based on the architecture visible in the supplied light and dark mobile login reference screenshots. Asset only, no UI, letters, shapes behind the artwork, ground fill or background. Wide horizontal composition: on the far right edge, a close street-level corner perspective of a contemporary two-storey Abuja house with tall rectangular windows, restrained stone details and a small planter, fading toward the center and bottom. On the upper left edge, a much fainter low distant row of modern houses in perspective. Leave the left lower half and center strongly transparent as negative space for live page text. Delicate fine espresso/bronze pencil outline with soft sepia shading concentrated at the far right, clean architectural visualization, refined restrained editorial illustration. Aim for a clear alpha silhouette suitable for dark and light warm backgrounds.
+
+</details>

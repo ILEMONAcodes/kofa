@@ -6,14 +6,14 @@ export function buttonStyles(
   className?: string,
 ) {
   const tones = {
-    primary: "bg-primary text-inverse hover:bg-primary-hover",
+    primary: "bg-action text-inverse [background-image:var(--action-gradient)] hover:bg-action-hover hover:bg-none",
     secondary:
       "border border-input-border bg-surface text-primary hover:bg-primary-tint",
-    accent: "bg-accent text-ink hover:bg-primary-tint",
+    accent: "bg-accent text-on-accent hover:bg-accent-hover",
     subtle: "bg-surface text-primary hover:bg-primary-tint",
   };
   return cn(
-    "inline-flex h-12 items-center justify-center gap-2 rounded-full px-3 py-3 text-base font-medium leading-6 transition-colors disabled:cursor-not-allowed disabled:opacity-60",
+    "inline-flex min-h-12 items-center justify-center gap-2 rounded-lg px-4 py-3 text-center text-base font-semibold leading-6 transition-colors disabled:cursor-not-allowed disabled:opacity-60",
     tones[variant],
     className,
   );

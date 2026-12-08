@@ -81,7 +81,7 @@ test("desktop homepage matches Figma geometry, tokens and asset slots", async ({
   }));
   expect(fonts.family.toLowerCase()).toContain("dmsans");
   expect(fonts.variation).toContain("14");
-  expect(fonts.body).toBe("rgb(247, 243, 238)");
+  expect(fonts.body).toBe("rgb(246, 239, 232)");
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("DOM.enable"); await cdp.send("CSS.enable");
   const documentNode = await cdp.send("DOM.getDocument");

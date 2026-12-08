@@ -48,6 +48,7 @@ export function MobileHeader({ back }: { back?: string }) {
         >
           Open help centre
         </Link>
+        <div><Link href="/settings" className="text-action" onClick={() => setHelp(false)}>Settings</Link></div>
       </Modal>
     </header>
   );

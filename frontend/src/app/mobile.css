@@ -46,6 +46,11 @@
     padding: 52px 20px 20px;
     padding-top: calc(52px + env(safe-area-inset-top, 0px));
   }
+  .mobile-brand-bar > a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
   .mobile-brand-bar {
     height: 48px;
     display: flex;
@@ -158,9 +163,9 @@
     background: rgb(var(--surface));
   }
   .mobile-rent-buy button[aria-pressed="true"] {
-    background: rgb(var(--primary));
+    background: var(--action-gradient);
     color: rgb(var(--inverse));
-    border-color: rgb(var(--primary));
+    border-color: rgb(var(--action));
   }
   .mobile-discovery-hero {
     height: 290px;
@@ -251,8 +256,8 @@
     flex-shrink: 0;
     display: grid;
     place-items: center;
-    border-radius: 9999px;
-    background: rgb(var(--primary));
+    border-radius: var(--radius-lg);
+    background: var(--action-gradient);
   }
   .search-workspace {
     padding: 0 20px 40px;
@@ -475,7 +480,7 @@
   .mobile-property-card {
     position: relative;
     overflow: hidden;
-    background: rgb(var(--primary));
+    background: rgb(var(--scrim));
   }
   body:not(:has(.home-page)):not(:has(.search-page)) {
     padding-bottom: 0;

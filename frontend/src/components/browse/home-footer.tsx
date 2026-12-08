@@ -26,6 +26,7 @@ export function HomeFooter({
             <Link href="/properties">Find a property</Link>
             <Link href="/list-your-property">List your property</Link>
             <Link href="/resources/help">Speak to our team</Link>
+            <Link href="/settings">Settings</Link>
           </div>
         </nav>
         <nav aria-label="Trust and information">

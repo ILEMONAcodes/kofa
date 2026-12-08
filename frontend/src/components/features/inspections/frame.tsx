@@ -129,7 +129,7 @@ export function InspectionFrame({
       >
         <div className="inspection-stack">
           {dialog === "help" && <p>{helpText}</p>}
-          {destinations.map(([name, href]) => (
+          {[...destinations, ["Settings", "/settings"]].map(([name, href]) => (
             <Link key={href} href={href} onClick={() => setDialog(null)}>
               {name}
             </Link>

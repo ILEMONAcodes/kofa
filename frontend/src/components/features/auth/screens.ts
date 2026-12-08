@@ -3,7 +3,7 @@ export const authScreens = {
     node: "29:1187",
     title: "Welcome back.",
     description:
-      "Sign in to continue your home search or return to a property you’re interested in.",
+      "Sign in to continue your home search.",
     action: "Log in",
   },
   register: {

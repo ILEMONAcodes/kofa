@@ -41,7 +41,7 @@
 }
 .search-sidebar {
   padding: 24px;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
   display: flex;
   flex-direction: column;
   gap: 16px;

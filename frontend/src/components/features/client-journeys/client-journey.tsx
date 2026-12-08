@@ -215,10 +215,10 @@ export function ClientJourney({ slug }: { slug: string }) {
         fontWeight: block.weight,
         color:
           block.tone === "primary"
-            ? "#643b29"
+            ? "rgb(var(--primary))"
             : block.tone === "muted"
-              ? "#6a584d"
-              : "#281c16",
+              ? "rgb(var(--muted))"
+              : "rgb(var(--ink))",
       };
       return block.id === screen.blocks[1].id ? (
         <h1 key={block.id} style={style}>
@@ -406,12 +406,12 @@ export function ClientJourney({ slug }: { slug: string }) {
           gap: block.gap,
           padding: block.padding,
           borderRadius: block.radius,
-          border: block.border ? "1px solid #ded3c9" : undefined,
+          border: block.border ? "1px solid rgb(var(--border))" : undefined,
           background:
             block.tone === "surface"
-              ? "#fff"
+              ? "rgb(var(--surface))"
               : block.tone === "tint"
-                ? "#f0e7de"
+                ? "rgb(var(--primary-tint))"
                 : undefined,
         }}
         className="journey-group"
