@@ -296,3 +296,20 @@ The Appearance radio group lives at `/settings`. Home, Help, public navigation, 
 > Create one transparent PNG decorative architectural drawing for Kof’a, a Nigerian property marketplace, based on the architecture visible in the supplied light and dark mobile login reference screenshots. Asset only, no UI, letters, shapes behind the artwork, ground fill or background. Wide horizontal composition: on the far right edge, a close street-level corner perspective of a contemporary two-storey Abuja house with tall rectangular windows, restrained stone details and a small planter, fading toward the center and bottom. On the upper left edge, a much fainter low distant row of modern houses in perspective. Leave the left lower half and center strongly transparent as negative space for live page text. Delicate fine espresso/bronze pencil outline with soft sepia shading concentrated at the far right, clean architectural visualization, refined restrained editorial illustration. Aim for a clear alpha silhouette suitable for dark and light warm backgrounds.
 
 </details>
+
+## 23. Desktop editorial layouts — 2026-12-08
+
+The supplied desktop reference sets the layout for the marketplace header, split homepage hero, search panel, neighbourhood row, and three-step browsing guide. The desktop header is shared by the homepage, search and detail. The homepage shows live featured listings and links to Abuja neighbourhoods. Area links use taxonomy slugs when available and use text search as a fallback. Neighbourhood card photos are illustrative.
+
+The search form uses the existing rent and sale values and sends optional minimum and maximum prices in integer kobo. Secondary desktop filters sit behind **More filters** and open when a saved URL uses them. Detail separates property information, verification and viewing actions from a dedicated price panel. The footer groups browsing, help and legal destinations.
+
+The supplied transparent illustration is reused from `frontend/public/assets/auth-architecture.webp` as a low-opacity desktop backdrop in marketplace headings, authentication, informational pages and workspace headers. Both palettes use the existing browser-local **Settings → Appearance** preference. The photographic desktop hero uses a desktop-only WebP source.
+
+The desktop hero asset is `frontend/public/assets/desktop-home-hero.webp`, generated with built-in ImageGen and encoded as a 162 KB WebP with transparency.
+
+<details>
+<summary>Desktop hero artwork prompt</summary>
+
+> Create a photorealistic transparent-background architectural image for the right side of a real estate homepage. Architectural subject only. A premium but plausible contemporary two-storey Abuja, Nigeria home, low street-level three-quarter perspective, prominent broad cantilevered ivory concrete roof, warm timber soffits, tall black framed windows with lit amber interiors, rough gray stone tower, a low garden and tropical palms and short shallow driveway. Frame the complete facade with the main building toward the right, retain roof at the top and the small landscaped grounds beneath, with a quiet empty transparent margin to the left. Natural bright overcast late afternoon lighting mixed with interior amber practicals. Premium architecture magazine photography, straight vertical lines, clean realistic material, high detail. Transparent sky and surroundings, soft natural ground edges. Wide landscape composition. No graphics, typography, UI, logos, watermark, cars or people.
+
+</details>

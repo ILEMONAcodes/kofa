@@ -39,3 +39,15 @@ describe("homepage search handoff", () => {
     expect(url.searchParams.get("price_max")).toBe("0");
   });
 });
+
+it("includes the selected neighbourhood and the minimum price in kobo", () => {
+  const href = homeSearchHref({
+    city: "Abuja",
+    area: "abuja-jabi",
+    other: "",
+    listingType: "sale",
+    minimumBudget: 250000050,
+    budget: 500000000,
+  });
+  expect(href).toBe("/properties?listing_type=sale&city=Abuja&area=abuja-jabi&price_min=250000050&price_max=500000000");
+});

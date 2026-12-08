@@ -13,26 +13,13 @@ export function FeaturedProperties({
 }) {
   return (
     <section
-      className="home-featured"
+      className="home-featured editorial-width"
       data-node-id="28:658"
       aria-labelledby="featured-title"
     >
       <div className="home-featured-heading">
-        <h2 id="featured-title">
-          <span className="block text-home-section">Spaces with</span>
-          <span className="block font-editorial text-home-serif italic text-primary">
-            possibility.
-          </span>
-        </h2>
-        <div className="home-featured-intro">
-          <p className="text-muted">
-            Explore homes with transparent prices and a clear record of
-            verification.
-          </p>
-          <HomeLink href="/properties" className="home-view-cta">
-            View properties ↗
-          </HomeLink>
-        </div>
+        <h2 id="featured-title">Featured properties</h2>
+        <HomeLink href="/properties" variant="secondary">View all properties <span aria-hidden="true">→</span></HomeLink>
       </div>
       {!properties.length && (
         <p role="status">
@@ -52,7 +39,7 @@ export function FeaturedProperties({
               src={property.image}
               alt={property.alt}
               fill
-              sizes="422px"
+              sizes="(min-width: 1080px) 360px, 45vw"
               unoptimized
               className="home-cover"
               data-asset-slot={`card-${index + 1}`}
@@ -90,9 +77,6 @@ export function FeaturedProperties({
           </article>
         ))}
       </div>
-      <p className="text-home-caption text-muted">
-        Find your next home in Abuja.
-      </p>
     </section>
   );
 }

@@ -1,32 +1,24 @@
-import { journeySteps } from "./home-content";
+import { Icon } from "@/components/common/icon";
+
+const steps = [
+  { title: "Search", detail: "Find homes that fit your location and budget.", icon: "search" },
+  { title: "Connect", detail: "Express interest and speak to our team.", icon: "chat" },
+  { title: "Visit", detail: "Arrange an inspection and see the home in person.", icon: "home" },
+] as const;
+
 export function HomeJourney() {
   return (
-    <section
-      id="how-it-works"
-      className="home-journey"
-      data-node-id="28:711"
-      aria-labelledby="journey-title"
-    >
-      <div className="home-journey-intro">
-        <h2 id="journey-title" className="text-home-section">
-          Less guesswork.
-        </h2>
-        <p className="font-editorial text-home-serif italic text-primary">
-          More belonging.
-        </p>
-        <p className="text-muted">
-          From the first search to the next step, our team helps you understand
-          the process.
-        </p>
+    <section id="how-it-works" className="editorial-width editorial-band" aria-labelledby="journey-title">
+      <div className="editorial-band-intro">
+        <p className="editorial-kicker">How it works</p>
+        <h2 id="journey-title">From search to viewing</h2>
       </div>
-      <ol className="home-journey-steps">
-        {journeySteps.map((step) => (
-          <li key={step.number}>
-            <span className="text-home-card text-primary">{step.number}</span>
-            <div>
-              <h3 className="text-home-card">{step.title}</h3>
-              <p className="text-muted">{step.body}</p>
-            </div>
+      <ol className="editorial-journey">
+        {steps.map(({ title, detail, icon }, index) => (
+          <li key={title}>
+            <span className="editorial-step-number" aria-hidden="true">{index + 1}</span>
+            <div><h3>{title}</h3><p>{detail}</p></div>
+            <Icon name={icon} />
           </li>
         ))}
       </ol>

@@ -93,10 +93,10 @@ export default async function PropertyDetail({ params }: Props) {
 
   return (
     <div className="search-page detail-page" data-node-id="14:221">
-      <SearchNavigation detail assistantHref="#assistant" />
+      <SearchNavigation detail />
       <main id="main-content">
         <section
-          className="detail-header"
+          className="detail-header desktop-art"
           data-node-id="15:414"
           aria-labelledby="property-title"
         >
@@ -155,7 +155,7 @@ export default async function PropertyDetail({ params }: Props) {
         >
           <div className="detail-information" data-node-id="15:426">
             <h2 className="text-home-title desktop-only">
-              Space for your next chapter.
+              About this property
             </h2>
             <p className="font-medium">
               {property.bedrooms} bed · {property.bathrooms} bath ·{" "}

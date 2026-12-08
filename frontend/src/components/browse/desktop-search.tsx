@@ -45,6 +45,9 @@ export function DesktopSearch({
   const [draft, setDraft] = useState(initial);
   const [other, setOther] = useState<Partial<Record<ChoiceKey, string>>>({});
   const [error, setError] = useState("");
+  const [advanced, setAdvanced] = useState(
+    () => Boolean(initial.furnishing || initial.amenities || initial.q || initial.availability !== defaultPreferences.availability),
+  );
   function apply(next = draft) {
     try {
       const params = preferencesQuery(next, other, choices);
@@ -158,27 +161,13 @@ export function DesktopSearch({
         </div>
       </section>
       <section
-        className="search-heading"
+        className="search-heading desktop-art"
         data-node-id="15:176"
         aria-labelledby="search-heading"
       >
-        <p className="text-home-caption text-primary">FIND YOUR PLACE</p>
         <h1 id="search-heading" className="text-home-section">
-          Find your place in{" "}
-          {initial.city === "Abuja" ? "Abuja" : "your preferred location"}.
+          {initial.city ? `Explore properties in ${initial.city}` : "Explore properties"}
         </h1>
-        <p className="text-muted">
-          {result.ok ? result.value.meta.total_items : "—"} properties ·{" "}
-          {initial.listing_type === "sale"
-            ? "Buy"
-            : initial.listing_type === "rent"
-              ? "Rent"
-              : "Rent or buy"}{" "}
-          ·{" "}
-          {choices.availability.find(
-            (o) => o[0] === initial.availability,
-          )?.[1] ?? "Available"}
-        </p>
       </section>
       <div className="search-workspace" data-node-id="15:180">
         <ResponsiveFilters
@@ -220,18 +209,26 @@ export function DesktopSearch({
             />
             {choice("property_type")}
             {choice("bedrooms")}
-            {choice("furnishing")}
-            {choice("amenities")}
-            {choice("availability")}
-            {true && (
+            <button
+              className="desktop-only search-advanced-toggle"
+              type="button"
+              aria-controls="search-advanced"
+              aria-expanded={advanced}
+              onClick={() => setAdvanced(!advanced)}
+            >
+              {advanced ? "Fewer filters" : "More filters"}
+              <span aria-hidden="true">{advanced ? "−" : "+"}</span>
+            </button>
+            <div id="search-advanced" className={`search-advanced-fields${advanced ? " is-expanded" : ""}`}>
+              {choice("furnishing")}
+              {choice("amenities")}
+              {choice("availability")}
               <Input
                 label="Text-search preference"
                 value={draft.q}
-                onChange={(event) =>
-                  setDraft({ ...draft, q: event.target.value })
-                }
+                onChange={(event) => setDraft({ ...draft, q: event.target.value })}
               />
-            )}
+            </div>
             {error && (
               <p role="alert" className="text-sm text-danger">
                 {error}

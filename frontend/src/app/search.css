@@ -7,30 +7,12 @@
   font-optical-sizing: none;
   font-variation-settings: "opsz" 14;
 }
-.search-navigation-surround {
-  padding: 32px;
-}
-.search-navigation {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  min-height: 52px;
-}
-.search-navigation .home-navigation-pill {
-  flex-shrink: 0;
-  background: rgb(var(--primary-tint));
-  color: rgb(var(--primary));
-}
 .search-heading {
   padding: 64px 120px;
   display: flex;
   flex-direction: column;
   gap: 24px;
   background: rgb(var(--primary-tint));
-}
-.search-heading .text-home-section,
-.search-page .text-home-footer-wordmark {
-  font-variation-settings: "opsz" 40;
 }
 .search-workspace {
   padding: 64px 120px;
@@ -100,9 +82,6 @@
   background: rgb(var(--primary-tint));
   border-radius: var(--radius-md);
 }
-.search-page .home-footer {
-  min-height: 550px;
-}
 .search-page .home-select-menu {
   max-height: min(640px, 80vh);
   overflow-y: auto;
@@ -112,13 +91,6 @@
   left: auto;
 }
 @media (max-width: 1300px) {
-  .search-navigation .home-navigation-pill {
-    width: auto;
-    gap: 16px;
-  }
-  .search-navigation {
-    gap: 16px;
-  }
   .search-workspace {
     padding-inline: 32px;
   }
@@ -127,22 +99,6 @@
   }
 }
 @media (max-width: 1050px) {
-  .search-navigation {
-    flex-wrap: wrap;
-  }
-  .search-navigation .home-navigation-pill {
-    order: 2;
-    width: 100%;
-  }
-  .search-navigation .home-nav-list {
-    width: auto;
-  }
-  .search-navigation .home-nav-spacer {
-    display: none;
-  }
-  .search-navigation .home-header-logo {
-    margin-right: auto;
-  }
   .search-workspace {
     grid-template-columns: 240px minmax(0, 1fr);
     gap: 24px;
@@ -153,41 +109,8 @@
   .search-result-controls {
     grid-template-columns: 1fr;
   }
-  .search-page .home-footer-links {
-    flex-wrap: wrap;
-  }
 }
 @media (max-width: 767px) {
-  .search-navigation-surround,
-  .search-footer-surround {
-    padding: 16px;
-  }
-  .search-navigation {
-    gap: 8px;
-  }
-  .search-navigation .home-nav-list {
-    display: none;
-  }
-  .search-navigation .home-nav-login {
-    width: 72px;
-  }
-  .search-navigation .home-nav-ask {
-    width: 90px;
-  }
-  .search-navigation .home-header-logo {
-    width: 110px;
-    height: auto;
-  }
-  .search-navigation .home-header-logo img {
-    width: 110px;
-    height: auto;
-  }
-  .search-navigation .home-navigation-pill {
-    gap: 12px;
-    justify-content: space-between;
-    padding: 12px;
-    font-size: 12px;
-  }
   .search-heading {
     padding: 32px 24px;
   }
@@ -210,18 +133,6 @@
   .search-pagination {
     gap: 8px;
     flex-wrap: wrap;
-  }
-  .search-page .home-footer {
-    padding: 24px;
-    gap: 32px;
-    min-height: 0;
-  }
-  .search-page .home-footer-links {
-    gap: 32px;
-  }
-  .search-page .text-home-footer-wordmark {
-    font-size: 92px;
-    line-height: 100px;
   }
   .search-page .home-select-menu {
     max-width: calc(100vw - 64px);

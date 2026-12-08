@@ -12,14 +12,13 @@
 @import "./staff-operations.css";
 @import "./media-help.css";
 @import "./reports.css";
+@import "./editorial.css";
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    --home-page-padding: 32px;
-    --home-section-gap: 64px;
     --home-hero-gradient: linear-gradient(
       180deg,
       rgb(var(--home-overlay) / 0.55) 0%,
