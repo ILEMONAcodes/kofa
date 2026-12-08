@@ -36,7 +36,7 @@ export function Modal({
       aria-labelledby={titleId}
       onCancel={onClose}
       onClose={onClose}
-      className={`w-[calc(100%_-_2.5rem)] max-w-lg rounded-xl bg-surface p-6 text-ink shadow-panel backdrop:bg-ink/50 ${className}`}
+      className={`w-[calc(100%_-_2.5rem)] max-w-lg rounded-xl border border-frame bg-surface p-6 text-ink shadow-panel backdrop:bg-scrim/60 ${className}`}
     >
       <div className="mb-6 flex items-center justify-between gap-4">
         <h2 id={titleId} className="text-xl font-medium">

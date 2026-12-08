@@ -39,6 +39,7 @@ export function ClientAccountDetails() {
       <div className="operational-dashboard">
         <p className="inspection-eyebrow">YOUR ACCOUNT</p>
         <h1>Your Kof’a account.</h1>
+        <Link className="text-action" href="/settings">Settings</Link>
         {account.loading ? <BrandLoading /> : account.error ? (
           <section className="live-staff-panel" aria-label="Account details unavailable">
             <p role="alert">Your account details could not be loaded. Please try again.</p>

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Input } from "@/components/common/input";
+import { CanvasHeader } from "@/components/common/canvas-header";
 import { Button, buttonStyles } from "@/components/common/button";
 import { Dropdown } from "@/components/common/dropdown";
 import { PopoverSelect } from "@/components/common/popover-select";
@@ -533,28 +534,13 @@ function Wizard({
 
   return (
     <div
-      className={`auth-screen listing-screen listing-${step}`}
+      className={`listing-screen listing-${step}`}
       data-figma-node={data.node}
     >
-      <div className="auth-scroll" ref={scroll}>
-        <header className="auth-header">
-          <span className="listing-preview-tag">The doorway to your home</span>
-          <Link href="/properties" aria-label="Back to properties">
-            <img src="/assets/mobile-back.svg" width="22" height="22" alt="" />
-          </Link>
-          <Link href="/" className="mobile-brand" aria-label="Kof’a home">
-            <img
-              src="/assets/mobile-logo.svg"
-              width="104.04"
-              height="33.72"
-              alt="Kof’a"
-            />
-          </Link>
-          <span className="mobile-brand-spacer" />
-          <span className="mobile-city">Abuja</span>
-        </header>
+      <div className="listing-scroll" ref={scroll}>
+        <CanvasHeader backHref="/properties" backLabel="Back to properties" context="Abuja" />
         <form
-          className="auth-form listing-form"
+          className="surface-sheet listing-form"
           id="listing-form"
           onSubmit={(event) => void submit(event)}
         >
@@ -959,7 +945,7 @@ function Wizard({
           )}
         </form>
       </div>
-      <div className="auth-actions">
+      <div className="listing-actions">
         {step === "receipt" ? (
           <Button onClick={() => go("verification")}>{data.action}</Button>
         ) : step === "verification" ? (

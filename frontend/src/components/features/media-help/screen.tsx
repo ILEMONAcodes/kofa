@@ -49,7 +49,7 @@ const tones: Record<string, string> = {
   inverse: "rgb(var(--inverse))",
   surface: "rgb(var(--surface))",
   tint: "rgb(var(--primary-tint))",
-  dark: "rgb(var(--primary-hover))",
+  dark: "rgb(var(--footer))",
   border: "rgb(var(--border))",
 };
 export function MediaHelpScreen({

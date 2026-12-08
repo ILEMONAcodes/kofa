@@ -1,5 +1,4 @@
 "use client";
-/* eslint-disable @next/next/no-img-element -- Exact exported SVG assets at intrinsic size. */
 import { useState, useEffect, type FormEvent } from "react";
 import Link from "next/link";
 import {
@@ -9,6 +8,9 @@ import { useRouter } from "next/navigation";
 import { useSearchParams } from "next/navigation";
 import { Button, buttonStyles } from "@/components/common/button";
 import { Input } from "@/components/common/input";
+import { PasswordInput } from "@/components/common/password-input";
+import { CanvasHeader } from "@/components/common/canvas-header";
+import { Icon } from "@/components/common/icon";
 import { Modal } from "@/components/common/modal";
 import {currentPolicies,requestPasswordReset,confirmPasswordReset,verifyEmail,resendVerification} from "@/lib/auth/client";
 import {ApiError} from "@/lib/api/error";
@@ -112,26 +114,18 @@ export function AuthScreenView({
     placeholder: string,
     type = "text",
     autoComplete?: string,
-  ) => (
-    <Input
-      key={name}
-      name={name}
-      label={label}
-      placeholder={placeholder}
-      type={type}
-      autoComplete={autoComplete}
-      required
-      minLength={name === "full_name" ? 2 : type === "password" ? 8 : undefined}
-      maxLength={
-        name === "full_name" ? 150 : type === "password" ? 128 : undefined
-      }
-      pattern={name === "phone" ? "\\+[1-9][0-9]{7,14}" : undefined}
-      title={
-        name === "phone"
-          ? "Use international format, for example +2348012345678"
-          : undefined
-      }
-      onInput={(event) => {
+  ) => {
+    const props = {
+      name,
+      label,
+      placeholder,
+      autoComplete,
+      required: true,
+      minLength: name === "full_name" ? 2 : type === "password" ? 8 : undefined,
+      maxLength: name === "full_name" ? 150 : type === "password" ? 128 : undefined,
+      pattern: name === "phone" ? "\\+[1-9][0-9]{7,14}" : undefined,
+      title: name === "phone" ? "Use international format, for example +2348012345678" : undefined,
+      onInput: (event: FormEvent<HTMLInputElement>) => {
         const input = event.currentTarget;
         input.setCustomValidity(
           name === "full_name" && input.value.trim().length < 2
@@ -143,9 +137,14 @@ export function AuthScreenView({
           if (confirmation instanceof HTMLInputElement)
             confirmation.setCustomValidity("");
         }
-      }}
-    />
-  );
+      },
+    };
+    return type === "password" ? (
+      <PasswordInput key={name} {...props} />
+    ) : (
+      <Input key={name} {...props} type={type} leadingIcon={type === "email" ? <Icon name="mail" /> : undefined} />
+    );
+  };
   const callout = (title: string, text: string) => (
     <div className="auth-callout">
       <p>{title}</p>
@@ -153,213 +152,186 @@ export function AuthScreenView({
     </div>
   );
   return (
-    <div
-      className={`auth-screen${account ? " auth-account" : ""}`}
-      data-figma-node={data.node}
-    >
-      <div className="auth-scroll">
-        <header className="auth-header">
-          {preview && (
-            <span className="auth-design-label">The doorway to your home</span>
-          )}
-          <Link href={returnTo} aria-label="Back to properties">
-            <img src="/assets/mobile-back.svg" width="22" height="22" alt="" />
-          </Link>
-          <Link href="/" className="mobile-brand" aria-label="Kof’a home">
-            <img
-              src="/assets/mobile-logo.svg"
-              width="104.04"
-              height="33.72"
-              alt="Kof’a"
-            />
-          </Link>
-          <span className="mobile-brand-spacer" />
-          <span className="mobile-city">Abuja</span>
-        </header>
-        <form
-          key={screen}
-          id={`auth-${screen}`}
-          className="auth-form"
-          onSubmit={submit}
-        >
-          <h1>{data.title}</h1>
-          {error && <p role="alert" className="text-danger">{error}</p>}
-          {info && <p role="status">{info}</p>}
-          {!preview && screen==="register" && policyVersions && <p className="auth-small">{policyVersions.policies.map(policy=>`${policy.type === "terms" ? "Terms" : "Privacy"}: ${policy.version}`).join(" · ")}</p>}
-          {!preview && screen==="register" && policyVersions && !policyVersions.approved && <p className="auth-small">Terms and Privacy Policy are draft versions for internal testing.</p>}
-          <p className="auth-description">{data.description}</p>
-          {screen === "register" &&
-            field("full_name", "Full name", "Your full name", "text", "name")}
-          {["login", "register", "forgot-password"].includes(screen) &&
-            field("email", "Email", "you@example.com", "email", "email")}
-          {screen === "register" &&
-            field("phone", "Phone number", "+234", "tel", "tel")}
-          {["login", "register", "reset-password"].includes(screen) &&
-            field(
-              "password",
-              screen === "reset-password" ? "New password" : "Password",
-              screen === "login"
-                ? "Enter your password"
-                : screen === "reset-password"
-                  ? "Enter a new password"
-                  : "Create a password",
-              "password",
-              screen === "login" ? "current-password" : "new-password",
-            )}
-          {["register", "reset-password"].includes(screen) &&
-            field(
-              "confirmation",
-              screen === "register"
-                ? "Confirm password"
-                : "Confirm new password",
-              "Repeat your password",
-              "password",
-              "new-password",
-            )}
-          {screen === "login" && (
-            <>
-              <p className="auth-small">
-                Sign in with your email and password.
-              </p>
-              {link("forgot-password", "Forgot password?")}
-              {!staff && link("register", "Create an account")}
-            </>
-          )}
-          {screen === "register" && (
-            <>
-              <p className="auth-small">
-                Use at least 8 characters and a password you don’t use elsewhere.
-              </p>
-              <div className="auth-consent">
-                <input
-                  id="auth-consent"
-                  name="consent"
-                  type="checkbox"
-                  required
-                />
-                <label htmlFor="auth-consent">
-                  I agree to the Terms and Privacy Policy.
-                </label>
-              </div>
-              <button
-                className="auth-text-link"
-                type="button"
-                onClick={() => setPolicies(true)}
-              >
-                Read Terms and Privacy Policy
-              </button>
-              {link("login", "Already have an account? Log in")}
-            </>
-          )}
-          {screen === "verify-email" && (
-            <>
-              {callout(
-                "Check your verification email",
-                preview
-                  ? "We sent a verification link to ada@example.com. Check your inbox and spam folder."
-                  : "Open the verification link in your email, or request a new one below.",
-              )}
-              <Button variant="subtle" loading={busy} onClick={() => verificationAction(true)}>
-                Resend verification link
-              </Button>
-              {link("register", "Use a different email")}
-            </>
-          )}
-          {screen === "verified" && (
-            <>
-              {callout(
-                "Email verified",
-                "Your email has been verified. You can continue your home search.",
-              )}
-              {link("account", "Go to my account")}
-            </>
-          )}
-          {screen === "forgot-password" && link("login", "Back to log in")}
-          {screen === "reset-link-sent" && (
-            <>
-              {callout(
-                "Check your email",
-                "If an account exists for this email, you’ll receive a password-reset link. The link can be used once and expires after one hour.",
-              )}
-              {link("forgot-password", "Use a different email")}
-            </>
-          )}
-          {screen === "reset-password" &&
-            link("forgot-password", "Request a new reset link")}
-          {screen === "password-updated" &&
-            callout(
-              "Password updated",
-              "Sign in with your new password. Your previous sessions have been signed out.",
-            )}
-          {account && (
-            <>
-              <Link className={buttonStyles()} href={returnTo}>
-                Continue property search
-              </Link>
-              <span className="auth-status">
-                {preview ? "Signed in" : "Not signed in"}
-              </span>
-              <h2>{preview ? "Ada Obi" : "Make yourself at home."}</h2>
-              <p className="auth-description">
-                {preview
-                  ? "ada@example.com"
-                  : "Log in to see your account details and next steps."}
-              </p>
-              {callout(
-                "Keep it with Kof’a",
-                "Keep all conversations and payments on Kof’a. We will never ask you to pay into a personal account.",
-              )}
-              <Link className={buttonStyles("primary")} href="/landlord">
-                List a property
-              </Link>
-              {preview ? (
-                <>
-                  {link("verify-email", "Verify my email")}
-                  <Button variant="subtle" onClick={() => setNotice(true)}>
-                    Sign out
-                  </Button>
-                </>
-              ) : (
-                link("login", "Log in")
-              )}
-            </>
-          )}
-          <p className="auth-small">Your account details stay private.</p>
-          {!staff && ["login", "register"].includes(screen) && (
-            <Link className={buttonStyles("primary")} href="/landlord">
-              Want to list a property? Start here
-            </Link>
-          )}
-          {account && (
-            <Link
-              className={buttonStyles("primary")}
-              href={preview ? "/account/overview" : href("register")}
-            >
-              {preview ? "Open full account" : "Create an account"}
-            </Link>
-          )}
-        </form>
+    <div className={`editorial-canvas auth-screen auth-${screen}`} data-figma-node={data.node}>
+      <CanvasHeader backHref={returnTo} backLabel="Back to properties" context="Abuja" />
+      <div className="canvas-intro">
+        <h1>{data.title}</h1>
+        <p>{data.description}</p>
       </div>
-      {!account && (
-        <div className="auth-actions">
-          {formScreen ? (
-            <Button type="submit" loading={busy} disabled={!preview && screen==="register" && !policyVersions} form={`auth-${screen}`}>
-              {data.action}
-            </Button>
-          ) : screen === "verify-email" ? (
-            <Button loading={busy} onClick={() => verificationAction(false)}>{data.action}</Button>
-          ) : (
-            <Link
-              className={buttonStyles()}
-              href={screen === "verified" ? returnTo : href("login")}
-            >
-              {data.action}
-            </Link>
+      <form key={screen} className="surface-sheet auth-form" onSubmit={submit}>
+        {error && <p role="alert" className="text-danger">{error}</p>}
+        {info && <p role="status">{info}</p>}
+        {!preview && screen==="register" && policyVersions && <p className="auth-small">{policyVersions.policies.map(policy=>`${policy.type === "terms" ? "Terms" : "Privacy"}: ${policy.version}`).join(" · ")}</p>}
+        {!preview && screen==="register" && policyVersions && !policyVersions.approved && <p className="auth-small">Terms and Privacy Policy are draft versions for internal testing.</p>}
+        {screen === "register" &&
+          field("full_name", "Full name", "Your full name", "text", "name")}
+        {["login", "register", "forgot-password"].includes(screen) &&
+          field("email", "Email", "you@example.com", "email", "email")}
+        {screen === "register" &&
+          field("phone", "Phone number", "+234", "tel", "tel")}
+        {["login", "register", "reset-password"].includes(screen) &&
+          field(
+            "password",
+            screen === "reset-password" ? "New password" : "Password",
+            screen === "login"
+              ? "Enter your password"
+              : screen === "reset-password"
+                ? "Enter a new password"
+                : "Create a password",
+            "password",
+            screen === "login" ? "current-password" : "new-password",
           )}
-          <Link className={buttonStyles("subtle")} href={returnTo}>
-            Back to browsing
+        {["register", "reset-password"].includes(screen) &&
+          field(
+            "confirmation",
+            screen === "register"
+              ? "Confirm password"
+              : "Confirm new password",
+            "Repeat your password",
+            "password",
+            "new-password",
+          )}
+        {screen === "login" && (
+          <Link className="text-action auth-recovery" href={href("forgot-password")}>
+            Forgot password?
           </Link>
-        </div>
+        )}
+        {screen === "register" && (
+          <>
+            <p className="auth-small">
+              Use at least 8 characters and a password you don’t use elsewhere.
+            </p>
+            <div className="auth-consent">
+              <input
+                id="auth-consent"
+                name="consent"
+                type="checkbox"
+                required
+              />
+              <label htmlFor="auth-consent">
+                I agree to the Terms and Privacy Policy.
+              </label>
+            </div>
+            <button
+              className="auth-text-link"
+              type="button"
+              onClick={() => setPolicies(true)}
+            >
+              Read Terms and Privacy Policy
+            </button>
+            {link("login", "Already have an account? Log in")}
+          </>
+        )}
+        {screen === "verify-email" && (
+          <>
+            {callout(
+              "Check your verification email",
+              preview
+                ? "We sent a verification link to ada@example.com. Check your inbox and spam folder."
+                : "Open the verification link in your email, or request a new one below.",
+            )}
+            <Button variant="subtle" loading={busy} onClick={() => verificationAction(true)}>
+              Resend verification link
+            </Button>
+            {link("register", "Use a different email")}
+          </>
+        )}
+        {screen === "verified" && (
+          <>
+            {callout(
+              "Email verified",
+              "Your email has been verified. You can continue your home search.",
+            )}
+            {link("account", "Go to my account")}
+          </>
+        )}
+        {screen === "forgot-password" && link("login", "Back to log in")}
+        {screen === "reset-link-sent" && (
+          <>
+            {callout(
+              "Check your email",
+              "If an account exists for this email, you’ll receive a password-reset link. The link can be used once and expires after one hour.",
+            )}
+            {link("forgot-password", "Use a different email")}
+          </>
+        )}
+        {screen === "reset-password" &&
+          link("forgot-password", "Request a new reset link")}
+        {screen === "password-updated" &&
+          callout(
+            "Password updated",
+            "Sign in with your new password. Your previous sessions have been signed out.",
+          )}
+        {account && (
+          <>
+            <Link className={buttonStyles()} href={returnTo}>
+              Continue property search
+            </Link>
+            <span className="auth-status">
+              {preview ? "Signed in" : "Not signed in"}
+            </span>
+            <h2>{preview ? "Ada Obi" : "Make yourself at home."}</h2>
+            <p className="auth-description">
+              {preview
+                ? "ada@example.com"
+                : "Log in to see your account details and next steps."}
+            </p>
+            {callout(
+              "Keep it with Kof’a",
+              "Keep all conversations and payments on Kof’a. We will never ask you to pay into a personal account.",
+            )}
+            <Link className={buttonStyles("primary")} href="/landlord">
+              List a property
+            </Link>
+            {preview ? (
+              <>
+                {link("verify-email", "Verify my email")}
+                <Button variant="subtle" onClick={() => setNotice(true)}>
+                  Sign out
+                </Button>
+              </>
+            ) : (
+              link("login", "Log in")
+            )}
+          </>
+        )}
+        {account && (
+          <Link className={buttonStyles()} href={preview ? "/account/overview" : href("register")}>
+            {preview ? "Open full account" : "Create an account"}
+          </Link>
+        )}
+        {!account && (
+          <>
+            <div className="auth-actions">
+              {formScreen ? (
+                <Button type="submit" loading={busy} disabled={!preview && screen === "register" && !policyVersions}>
+                  {data.action}
+                </Button>
+              ) : screen === "verify-email" ? (
+                <Button loading={busy} onClick={() => verificationAction(false)}>{data.action}</Button>
+              ) : (
+                <Link className={buttonStyles()} href={screen === "verified" ? returnTo : href("login")}>
+                  {data.action}
+                </Link>
+              )}
+            </div>
+            {screen === "login" && !staff && (
+              <p className="auth-divider">
+                <span>New to Kof’a?</span>
+                <Link className="text-action" href={href("register")}>Create an account</Link>
+              </p>
+            )}
+            <Link className="text-action auth-browse" href={returnTo}>
+              <Icon name="home" />
+              {screen === "login" ? "Continue browsing" : "Back to browsing"}
+            </Link>
+          </>
+        )}
+      </form>
+      {!staff && (screen === "login" || screen === "register") && (
+        <Link className="text-action auth-landlord" href="/landlord">
+          Want to list a property? Start here
+        </Link>
       )}
       <Modal
         open={notice}

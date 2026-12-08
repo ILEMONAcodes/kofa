@@ -17,52 +17,63 @@ test.beforeEach(async ({ page }) => {
     sessionStorage.setItem("kofa-launch-seen", "1"),
   );
 });
-test("all nine source screens have correct geometry, assets and accessibility", async ({
-  page,
-}) => {
-  test.setTimeout(120000);
-  for (const screen of screens) {
-    await page.goto(`/auth-preview/${screen}`);
-    await expect(page.locator(".auth-form h1")).toBeVisible();
-    await page.evaluate(() => document.fonts.ready);
-    const geometry = await page.locator(".auth-form h1").boundingBox();
-    expect(geometry?.x).toBe(20);
-    expect(geometry?.y).toBe(128);
-    expect(geometry?.width).toBe(350);
-    if (screen === "login" || screen === "register") {
-      const firstInput = await page
-        .locator(".auth-form input")
-        .first()
-        .boundingBox();
-      expect(firstInput?.y).toBe(286);
-      expect(firstInput?.height).toBe(48);
+for (const mode of ["Light", "Dark"] as const) {
+  test(`all nine auth screens fit the mobile canvas in ${mode} mode`, async ({ page }) => {
+    test.setTimeout(120000);
+    await page.goto("/settings");
+    await page.getByRole("radio", { name: mode }).check();
+    for (const screen of screens) {
+      await page.goto(`/auth-preview/${screen}`);
+      await expect(page.locator("html")).toHaveAttribute("data-theme", mode.toLowerCase());
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await expect(page.getByRole("radio", { name: mode, exact: true })).toHaveCount(0);
+      const sheet = await page.locator(".auth-form").boundingBox();
+      expect(sheet?.x).toBeGreaterThan(0);
+      expect((sheet?.x ?? 0) + (sheet?.width ?? 0)).toBeLessThan(390);
+      for (const input of await page.locator(".auth-form .field-control").all()) {
+        expect((await input.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+      }
+      if (screen === "account") {
+        await expect(page.getByRole("navigation", { name: "App navigation" })).toBeVisible();
+      }
+      const brand = page.getByRole("img", { name: "Kof’a" });
+      await expect(brand).toBeVisible();
+      expect(await brand.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+      if (screen === "login") await page.screenshot({ path: `test-results/login-${mode.toLowerCase()}-390.png` });
     }
-    if (screen !== "account") {
-      expect((await page.locator(".auth-actions").boundingBox())?.y).toBe(690);
-    } else {
-      await expect(
-        page.getByRole("navigation", { name: "App navigation" }),
-      ).toBeVisible();
-    }
-    for (const img of await page.locator(".auth-header img").all()) {
-      expect(
-        await img.evaluate(
-          (el: HTMLImageElement) => el.complete && el.naturalWidth > 0,
-        ),
-      ).toBeTruthy();
-    }
-    await expect(page.locator(".auth-header img").nth(0)).toHaveJSProperty(
-      "width",
-      22,
-    );
-    await expect(page.locator(".auth-header img").nth(1)).toHaveJSProperty(
-      "width",
-      104,
-    );
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-    await page.screenshot({ path: `test-results/auth-${screen}-390.png` });
-  }
+  });
+}
+
+test("appearance follows the device preference, including across tabs", async ({ page, context }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/settings");
+  await expect(page.getByRole("radio", { name: "Light" })).toBeChecked();
+  const login = await context.newPage();
+  await login.goto("/login");
+  await page.getByRole("radio", { name: "Dark" }).check();
+  await expect(login.locator("html")).toHaveAttribute("data-theme", "dark");
+  await login.reload();
+  await expect(login.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(login.getByRole("radio", { name: "Dark" })).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("radio", { name: "Dark" })).toBeChecked();
+  await page.getByRole("radio", { name: "Light" }).check();
+  await expect(login.locator("html")).toHaveAttribute("data-theme", "light");
 });
+
+test("password visibility preserves the typed password", async ({ page }) => {
+  await page.goto("/login");
+  const password = page.getByLabel("Password", { exact: true });
+  await password.fill("Example8!");
+  await expect(password).toHaveAttribute("type", "password");
+  await page.getByRole("button", { name: "Show password" }).click();
+  await expect(password).toHaveAttribute("type", "text");
+  await expect(password).toHaveValue("Example8!");
+  await page.getByRole("button", { name: "Hide password" }).click();
+  await expect(password).toHaveAttribute("type", "password");
+});
+
 test("registration validates confirmation and only calls the same-origin review endpoint", async ({
   page,
 }) => {
@@ -112,7 +123,7 @@ test("login and recovery preserve safe return paths and account stays signed out
   await expect(page.getByText("Ada Obi", { exact: true })).toHaveCount(0);
   await page.goto("/login?returnTo=https%3A%2F%2Fevil.example");
   await expect(
-    page.getByRole("link", { name: "Back to browsing", exact: true }),
+    page.getByRole("link", { name: "Continue browsing", exact: true }),
   ).toHaveAttribute("href", "/properties");
 });
 test("auth content remains reachable at narrow, short and wider viewports", async ({

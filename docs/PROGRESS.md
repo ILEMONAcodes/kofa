@@ -8,6 +8,8 @@ Rules: each developer updates only the rows they own; joint rows are updated by 
 
 ## Current focus
 
+- **2026-12-08 FE-2.3 mobile theme refresh — In review:** shared Light and Dark tokens now cover marketplace screens, auth, landlord submission, client and staff workspaces, and the standalone property 404. `/settings` owns the browser-local Appearance preference. Verified with lint, typecheck, production build, 167 unit tests, mock audit, and 14 focused Playwright checks against isolated local fixtures, including both themes. API contract v0.20.4. Branch `fe/FE-2.3-warm-theme`. [Design system and screenshot reference details](UI_DESIGN_SYSTEM.md#22-mobile-light-and-dark-reference-screens--2026-12-08). Peer review and deployment are pending.
+
 - **2026-11-11 BE-6.27 availability maintenance — In review:** configured stale detection, staff queue, versioned outcomes/notes/history and bounded idempotent scanner are connected. Public enums unchanged; no migration, automatic unpublish or email. Branch joint/BE-6.27-availability-maintenance stacks on dashboard 1814068. Full backend 592 plus separate latency case passed (593 distinct; p95 124.8 ms); final targeted 17 passed. Frontend 157 tests, final build/types/lint, affected UI and real-stack browser/axe checks passed; screenshots inspected. Backend audit clean; frontend high/critical gate passed with seven moderate tooling findings. See AVAILABILITY_MAINTENANCE.md. Peer review, push/merge, deployment and hourly scheduler setup remain pending; existing email/R2/transaction deferrals remain.
 
 **Owner reminders (two):** staff invitation emails; Cloudflare R2 private storage/direct uploads with deployed upload validation. See [follow-ups](LIVE_STAFF_INTEGRATION.md#owner-requested-follow-ups).

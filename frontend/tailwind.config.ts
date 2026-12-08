@@ -1,17 +1,20 @@
 import type { Config } from "tailwindcss";
 const color = (name: string) => `rgb(var(--${name}) / <alpha-value>)`;
 export default {
-  darkMode: ["class"],
+  darkMode: ["selector", '[data-theme="dark"]'],
   content: ["./src/**/*.{ts,tsx}"],
   theme: {
     extend: {
       colors: {
         primary: {
           DEFAULT: color("primary"),
-          hover: color("primary-hover"),
           tint: color("primary-tint"),
         },
-        accent: color("accent"),
+        action: { DEFAULT: color("action"), hover: color("action-hover") },
+        accent: { DEFAULT: color("accent"), hover: color("accent-hover") },
+        "on-accent": color("on-accent"),
+        frame: color("frame"),
+        scrim: color("scrim"),
         canvas: color("canvas"),
         surface: color("surface"),
         ink: color("ink"),
@@ -41,7 +44,6 @@ export default {
       fontFamily: {
         sans: [
           "var(--font-dm-sans)",
-
           "Arial",
           "sans-serif",
         ],
@@ -56,8 +58,8 @@ export default {
       },
       maxWidth: { editorial: "86rem", workspace: "75rem" },
       boxShadow: {
-        card: "0 2px 12px rgb(var(--ink) / 0.06)",
-        panel: "0 12px 32px rgb(var(--ink) / 0.14)",
+        card: "0 2px 12px rgb(var(--scrim) / 0.08)",
+        panel: "0 12px 32px rgb(var(--scrim) / var(--shadow-strength))",
       },
     },
   },

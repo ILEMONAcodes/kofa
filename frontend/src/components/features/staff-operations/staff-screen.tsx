@@ -40,7 +40,7 @@ const tone: Record<string, string> = {
   inverse: "rgb(var(--inverse))",
   surface: "rgb(var(--surface))",
   tint: "rgb(var(--primary-tint))",
-  dark: "rgb(var(--primary-hover))",
+  dark: "rgb(var(--footer))",
 };
 export function StaffScreen({
   slug,

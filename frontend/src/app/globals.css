@@ -1,3 +1,4 @@
+@import "../../public/assets/theme.css";
 @import "./complaints.css";
 @import "./inspections.css";
 @import "./inquiries.css";
@@ -17,24 +18,6 @@
 
 @layer base {
   :root {
-    color-scheme: light;
-    --primary: 100 59 41;
-    --primary-hover: 64 39 29;
-    --primary-tint: 240 231 222;
-    --accent: 232 200 168;
-    --canvas: 247 243 238;
-    --surface: 255 255 255;
-    --ink: 40 28 22;
-    --muted: 106 88 77;
-    --border: 222 211 201;
-    --input-border: 139 116 101;
-    --success: 53 99 68;
-    --warning: 133 85 26;
-    --danger: 166 46 37;
-    --inverse: 255 255 255;
-    /* Extracted from 14:219 and its two linked dropdown menus. */
-    --home-overlay: 31 17 10;
-    --home-card-overlay: 20 10 5;
     --home-page-padding: 32px;
     --home-section-gap: 64px;
     --home-hero-gradient: linear-gradient(
@@ -50,28 +33,6 @@
       rgb(var(--home-card-overlay) / 0.8) 62%,
       rgb(var(--home-card-overlay) / 0.97) 100%
     );
-    --radius-sm: 4px;
-    --radius-md: 8px;
-    --radius-lg: 12px;
-    --radius-xl: 24px;
-    --radius-shell: 32px;
-  }
-  /* Dark surfaces are infrastructure; the approved product theme defaults to light. */
-  .dark {
-    color-scheme: dark;
-    --primary: 232 200 168;
-    --primary-hover: 240 231 222;
-    --primary-tint: 64 39 29;
-    --canvas: 40 28 22;
-    --surface: 53 40 33;
-    --ink: 247 243 238;
-    --muted: 222 211 201;
-    --border: 106 88 77;
-    --input-border: 173 151 136;
-    --inverse: 40 28 22;
-    --success: 154 202 168;
-    --warning: 236 196 136;
-    --danger: 247 171 162;
   }
   * {
     @apply border-border;
@@ -79,11 +40,14 @@
   body {
     @apply bg-canvas font-sans text-ink antialiased;
   }
+  input:is([type="radio"], [type="checkbox"]) {
+    accent-color: rgb(var(--primary));
+  }
   :focus-visible {
     @apply outline outline-2 outline-offset-4 outline-primary;
   }
   ::selection {
-    @apply bg-accent text-ink;
+    @apply bg-accent text-on-accent;
   }
 }
 @layer components {
@@ -91,7 +55,7 @@
     @apply mx-auto w-full max-w-workspace px-5 py-8 md:px-8 md:py-12;
   }
   .field-control {
-    @apply h-12 w-full rounded-md border border-input-border bg-surface px-4 py-3 text-base text-ink disabled:cursor-not-allowed disabled:opacity-60;
+    @apply min-h-12 w-full min-w-0 rounded-lg border border-input-border bg-surface px-4 py-3 text-base text-ink placeholder:text-muted disabled:cursor-not-allowed disabled:opacity-60;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -194,6 +158,15 @@
   gap: 12px;
   padding: 16px 0;
 }
+.text-action {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  color: rgb(var(--primary));
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .account-sections a {
   color: rgb(var(--primary));
   text-decoration: underline;
@@ -231,7 +204,7 @@ body:has(.local-access-bar) .journey-screen {
   top: 64px;
 }
 @media (max-width: 767px) {
-  body:has(.local-access-bar) .auth-screen {
+  body:has(.local-access-bar) .listing-screen {
     top: 64px;
     height: calc(100dvh - 64px);
   }
@@ -258,7 +231,7 @@ body:has(.local-access-bar) .journey-screen {
 .assistant-dialog[open] { display: flex; flex-direction: column; }
 .assistant-dialog > div:first-child { padding: 16px 18px; margin: 0; border-bottom: 1px solid rgb(var(--border)); flex-shrink: 0; }
 .assistant-toolbar { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 10px 18px; font-size: 12px; color: rgb(var(--muted)); border-bottom: 1px solid rgb(var(--border)); flex-shrink: 0; }
-.assistant-toolbar a, .assistant-about summary { color: rgb(var(--primary)); cursor: pointer; min-height: 32px; display: inline-flex; align-items: center; }
+.assistant-toolbar a, .assistant-about summary { color: rgb(var(--primary)); cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; }
 .assistant-about > div { position: absolute; top: 100%; left: 8px; right: 8px; padding: 16px; border: 1px solid rgb(var(--border)); border-radius: 12px; background: rgb(var(--surface)); z-index: 1; display: grid; gap: 10px; max-height: 45dvh; overflow: auto; }
 .assistant-body { flex: 1; min-height: 0; overflow-y: auto; overflow-wrap: anywhere; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
 .assistant-empty { display: grid; gap: 14px; padding: 18px 0; }
@@ -278,7 +251,7 @@ body:has(.local-access-bar) .journey-screen {
 .assistant-composer { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; }
 .assistant-composer label { font-size: 12px; }
 .assistant-footer-links { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; font-size: 12px; color: rgb(var(--primary)); }
-.assistant-footer-links a, .assistant-footer-links button { min-height: 32px; display: inline-flex; align-items: center; }
+.assistant-footer-links a, .assistant-footer-links button { min-height: 44px; display: inline-flex; align-items: center; }
 
 .assistant-entry { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; color: rgb(var(--primary)); }
 .journey-nav:has(.assistant-entry) > a, .journey-nav:has(.assistant-entry) > button { width: 20%; flex: 1; }

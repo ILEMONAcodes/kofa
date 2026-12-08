@@ -1366,6 +1366,7 @@ export function LiveStaffWorkspace({ view }: { view: string }) {
         ["Inspections", "/staff/inspections"],
             ["Calendar", "/staff/calendar"],
             ["Account", "/account"],
+            ["Settings", "/settings"],
           ].map(([label, href]) => (
             <Link key={href} href={href} onClick={() => setMenu(false)}>
               {label}

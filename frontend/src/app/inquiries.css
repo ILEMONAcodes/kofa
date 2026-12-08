@@ -41,7 +41,8 @@
 .inquiry-content h1 {
   font-size: 32px;
   line-height: 1.2;
-  font-weight: 500;
+  letter-spacing: -0.035em;
+  font-weight: 720;
 }
 .inquiry-content h2 {
   font-size: 23px;
@@ -60,8 +61,8 @@
   gap: 14px;
   padding: 20px;
   border: 1px solid rgb(var(--border));
-  border-radius: 20px;
-  background: rgb(var(--inverse));
+  border-radius: var(--radius-xl);
+  background: rgb(var(--surface));
 }
 .inquiry-card span,
 .inquiry-card small {
@@ -88,7 +89,7 @@
 }
 .inquiry-message {
   padding: 20px;
-  background: rgb(var(--inverse));
+  background: rgb(var(--surface));
   border-radius: 18px;
   border: 1px solid rgb(var(--border));
   white-space: pre-wrap;
@@ -106,9 +107,9 @@
   white-space: pre-wrap;
 }
 .inquiry-primary {
-  background: rgb(var(--primary));
+  background: var(--action-gradient);
   color: rgb(var(--inverse));
-  border-radius: 999px;
+  border-radius: var(--radius-lg);
   padding: 14px 24px;
   text-align: center;
 }

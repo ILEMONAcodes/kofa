@@ -8,8 +8,9 @@
 }
 .detail-title {
   font-size: 30px;
-  line-height: 38px;
-  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+  font-weight: 720;
 }
 .detail-badge {
   display: inline-flex;

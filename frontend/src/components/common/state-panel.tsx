@@ -9,7 +9,7 @@ export function StatePanel({
   action?: ReactNode;
 }) {
   return (
-    <section className="rounded-xl border bg-surface p-6 md:p-8">
+    <section className="rounded-xl border border-frame/50 bg-surface p-6 shadow-card md:p-8">
       <h2 className="text-xl font-medium">{title}</h2>
       <div className="mt-3 max-w-prose text-muted">{children}</div>
       {action && <div className="mt-6">{action}</div>}
