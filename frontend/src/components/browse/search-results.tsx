@@ -43,12 +43,12 @@ export function SearchResults({
   }
   return (
     <>
-      <div className="mobile-only mobile-result-cards">
+      <div className="mobile-only mobile-result-cards" data-entrance-group="">
         {properties.map((p) => (
           <MobilePropertyCard key={p.slug} property={p} query={query} />
         ))}
       </div>
-      <div className="search-property-grid desktop-only">
+      <div className="search-property-grid desktop-only" data-entrance-group="">
         {properties.map((p) => {
           const href = propertyDetailHref(
             p.slug,
@@ -58,6 +58,8 @@ export function SearchResults({
             <article
               key={p.slug}
               className="home-property-card search-property-card"
+              data-entrance="center"
+              data-enter-on-view=""
             >
               <Image
                 src={p.image}

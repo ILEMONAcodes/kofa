@@ -12,6 +12,8 @@ export function Hero({ areas }: { areas: Taxonomy["areas"] }) {
         <Image
           src="/assets/property-placeholder.svg"
           alt=""
+          data-entrance="right"
+          data-entrance-delay="1"
           fill
           unoptimized
           fetchPriority="high"
@@ -19,13 +21,13 @@ export function Hero({ areas }: { areas: Taxonomy["areas"] }) {
         />
       </picture>
       <div className="editorial-width editorial-hero-content">
-        <p className="editorial-hero-label"><Icon name="shield" /> Verified listings in Abuja</p>
-        <h1 id="desktop-home-title">A place to call <span>your own.</span></h1>
-        <p className="editorial-hero-description">
+        <p className="editorial-hero-label" data-entrance="left"><Icon name="shield" /> Verified listings in Abuja</p>
+        <h1 id="desktop-home-title" data-entrance="left" data-entrance-delay="1">A place to call <span>your own.</span></h1>
+        <p className="editorial-hero-description" data-entrance="left" data-entrance-delay="2">
           Discover verified homes for rent or sale across Abuja, with clear prices and a team to guide you.
         </p>
         <HomeSearch areas={areas} />
-        <div className="editorial-hero-links">
+        <div className="editorial-hero-links" data-entrance="center" data-entrance-delay="3">
           <Link href="/#verification-at-kofa"><Icon name="shield" /> What we verify</Link>
           <Link href="/resources/help"><Icon name="chat" /> Speak to our team</Link>
         </div>

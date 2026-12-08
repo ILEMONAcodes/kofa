@@ -120,6 +120,7 @@ export default async function PropertyDetail({ params }: Props) {
           <h1
             id="property-title"
             className="detail-title"
+            data-entrance="left"
             data-node-id="15:418"
           >
             {property.title}
@@ -153,7 +154,7 @@ export default async function PropertyDetail({ params }: Props) {
           data-node-id="15:425"
           aria-label="Property facts and interest"
         >
-          <div className="detail-information" data-node-id="15:426">
+          <div className="detail-information" data-entrance="left" data-enter-on-view="" data-node-id="15:426">
             <h2 className="text-home-title desktop-only">
               About this property
             </h2>
@@ -251,6 +252,8 @@ export default async function PropertyDetail({ params }: Props) {
           </div>
           <aside
             className="detail-interest desktop-only"
+            data-entrance="right"
+            data-enter-on-view=""
             data-node-id="15:443"
             aria-label="Price and availability"
           >

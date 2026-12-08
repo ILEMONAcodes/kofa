@@ -29,7 +29,7 @@ function selectTheme(theme: Theme) {
 export function Appearance() {
   const theme = useSyncExternalStore(subscribe, currentTheme, () => "light");
   return (
-    <section className="surface-sheet settings-sheet" aria-labelledby="appearance-heading">
+    <section className="surface-sheet settings-sheet" data-entrance="center" data-entrance-delay="1" aria-labelledby="appearance-heading">
       <h2 id="appearance-heading">Appearance</h2>
       <fieldset aria-labelledby="appearance-heading" aria-describedby="appearance-description">
         <p id="appearance-description" className="text-muted">

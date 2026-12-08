@@ -154,11 +154,11 @@ export function AuthScreenView({
   return (
     <div className={`editorial-canvas auth-screen auth-${screen}`} data-figma-node={data.node}>
       <CanvasHeader backHref={returnTo} backLabel="Back to properties" context="Abuja" />
-      <div className="canvas-intro">
+      <div className="canvas-intro" data-entrance="left">
         <h1>{data.title}</h1>
         <p>{data.description}</p>
       </div>
-      <form key={screen} className="surface-sheet auth-form" onSubmit={submit}>
+      <form key={screen} className="surface-sheet auth-form" data-entrance="center" data-entrance-delay="1" onSubmit={submit}>
         {error && <p role="alert" className="text-danger">{error}</p>}
         {info && <p role="status">{info}</p>}
         {!preview && screen==="register" && policyVersions && <p className="auth-small">{policyVersions.policies.map(policy=>`${policy.type === "terms" ? "Terms" : "Privacy"}: ${policy.version}`).join(" · ")}</p>}

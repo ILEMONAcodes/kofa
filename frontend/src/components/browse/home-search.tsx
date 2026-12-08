@@ -53,7 +53,7 @@ export function HomeSearch({ areas }: { areas: Taxonomy["areas"] }) {
   }
 
   return (
-    <form id="find-a-home" className="hero-search" aria-label="Search properties" onSubmit={submit} onChange={() => setErrors({})}>
+    <form id="find-a-home" className="hero-search" data-entrance="center" data-entrance-delay="2" aria-label="Search properties" onSubmit={submit} onChange={() => setErrors({})}>
       <div className="hero-search-modes" role="group" aria-label="Rent or buy">
         {(["rent", "sale"] as const).map((type) => (
           <Button

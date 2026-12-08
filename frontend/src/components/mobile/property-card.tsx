@@ -20,7 +20,7 @@ export function MobilePropertyCard({
     query ? `/properties?${query}` : undefined,
   );
   return (
-    <article className="mobile-property-card">
+    <article className="mobile-property-card" data-entrance="center" data-enter-on-view="">
       <Image
         src={image ?? property.image}
         alt={imageAlt ?? property.alt}

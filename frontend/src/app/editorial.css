@@ -339,7 +339,7 @@
     color: rgb(var(--inverse));
   }
 
-  .editorial-area-card img { z-index: -2; transition: transform 180ms ease; }
+  .editorial-area-card img { z-index: -2; }
   .editorial-area-card::before {
     content: "";
     position: absolute;
@@ -348,7 +348,6 @@
     background: linear-gradient(transparent 20%, rgb(var(--scrim) / 0.94));
   }
 
-  .editorial-area-card:hover img { transform: scale(1.04); }
   .editorial-area-card span { display: flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 650; }
   .editorial-area-card svg { width: 16px; height: 16px; flex: none; }
 
@@ -406,7 +405,7 @@
 
   .editorial-trust p { color: rgb(var(--muted)); max-width: 56ch; margin-top: 8px; }
   .editorial-trust > div > svg { color: rgb(var(--primary)); margin-bottom: 9px; }
-  .editorial-trust > a { flex: none; }
+  .editorial-trust > div:last-child { flex: none; }
 
   .search-heading {
     gap: 7px;

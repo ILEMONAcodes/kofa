@@ -13,6 +13,7 @@
 @import "./media-help.css";
 @import "./reports.css";
 @import "./editorial.css";
+@import "./motion.css";
 @tailwind base;
 @tailwind components;
 @tailwind utilities;

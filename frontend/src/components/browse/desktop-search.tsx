@@ -165,7 +165,7 @@ export function DesktopSearch({
         data-node-id="15:176"
         aria-labelledby="search-heading"
       >
-        <h1 id="search-heading" className="text-home-section">
+        <h1 id="search-heading" data-entrance="left" className="text-home-section">
           {initial.city ? `Explore properties in ${initial.city}` : "Explore properties"}
         </h1>
       </section>
@@ -176,6 +176,7 @@ export function DesktopSearch({
         >
           <form
             className="search-sidebar"
+            data-entrance="left"
             data-node-id="15:181"
             aria-label="Search preferences"
             onSubmit={(event) => {
@@ -259,7 +260,7 @@ export function DesktopSearch({
           data-node-id="15:281"
           aria-label="Property results"
         >
-          <div className="search-result-controls" data-node-id="15:282">
+          <div className="search-result-controls" data-entrance="right" data-node-id="15:282">
             <p className="font-medium">
               {result.ok ? result.value.meta.total_items : "—"} properties
             </p>

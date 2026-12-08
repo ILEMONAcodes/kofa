@@ -17,7 +17,7 @@ export function FeaturedProperties({
       data-node-id="28:658"
       aria-labelledby="featured-title"
     >
-      <div className="home-featured-heading">
+      <div className="home-featured-heading" data-entrance="left" data-enter-on-view="">
         <h2 id="featured-title">Featured properties</h2>
         <HomeLink href="/properties" variant="secondary">View all properties <span aria-hidden="true">→</span></HomeLink>
       </div>
@@ -28,11 +28,13 @@ export function FeaturedProperties({
             : "New homes will appear here when available."}
         </p>
       )}
-      <div className="home-property-grid">
+      <div className="home-property-grid" data-entrance-group="">
         {properties.slice(0, 3).map((property, index) => (
           <article
             key={property.slug}
             className="home-property-card"
+            data-entrance="center"
+            data-enter-on-view=""
             data-node-id={["28:677", "28:688", "28:699"][index]}
           >
             <Image

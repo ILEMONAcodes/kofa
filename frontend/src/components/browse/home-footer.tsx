@@ -10,7 +10,7 @@ export function HomeFooter({
 }) {
   return (
     <footer className="home-footer desktop-art" data-node-id={nodeId}>
-      <div className="editorial-width editorial-footer-inner">
+      <div className="editorial-width editorial-footer-inner" data-entrance="center" data-enter-on-view="">
         <Link href="/" aria-label="Kof’a home" className="editorial-footer-brand">
           <Image src="/assets/kofa-logo.svg" alt="Kof’a" width={115} height={38} />
         </Link>

@@ -110,6 +110,8 @@ export function PropertyGallery({
   return (
     <>
       <div
+        data-entrance="center"
+        data-enter-on-view=""
         className={`detail-gallery${photos.length === 1 ? " detail-gallery-single" : ""}`}
         data-node-id="15:420"
       >

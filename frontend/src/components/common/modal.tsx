@@ -32,6 +32,7 @@ export function Modal({
   }, [open]);
   return (
     <dialog
+      data-entrance="center"
       ref={ref}
       aria-labelledby={titleId}
       onCancel={onClose}

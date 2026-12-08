@@ -3,6 +3,7 @@ import {
   LocalAccessProvider,
   AccessStatus,
 } from "@/components/access/local-access";
+import { ViewportEntrances } from "@/components/common/viewport-entrances";
 import { MobileAppChrome } from "@/components/mobile/app-shell";
 import type { Metadata, Viewport } from "next";
 import { themeBootstrap } from "@/lib/theme";
@@ -80,6 +81,7 @@ export default function RootLayout({
         <LocalAccessProvider>
           <AccessStatus />
           <div id="app-content">{children}</div>
+          <ViewportEntrances />
           <MobileAppChrome />
           <AssistantWidget />
         </LocalAccessProvider>
