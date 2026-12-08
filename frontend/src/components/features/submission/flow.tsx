@@ -541,11 +541,12 @@ function Wizard({
         <CanvasHeader backHref="/properties" backLabel="Back to properties" context="Abuja" />
         <form
           className="surface-sheet listing-form"
+          data-entrance="center"
           id="listing-form"
           onSubmit={(event) => void submit(event)}
         >
           <p className="listing-eyebrow">{data.eyebrow}</p>
-          <h1 ref={heading} tabIndex={-1}>
+          <h1 key={step} ref={heading} tabIndex={-1} data-entrance="left">
             {data.title}
           </h1>
           <p className="auth-description">{data.description}</p>

@@ -21,9 +21,9 @@ export function MobileHome({
       <MobileHeader />
       <section className="mobile-discover" aria-label="Discover homes">
         <p className="text-home-caption text-primary">FIND YOUR NEXT CHAPTER</p>
-        <h1>A place to</h1>
-        <p className="mobile-serif">call your own.</p>
-        <Link href={href} className="mobile-search-pill">
+        <h1 data-entrance="left">A place to</h1>
+        <p className="mobile-serif" data-entrance="left" data-entrance-delay="1">call your own.</p>
+        <Link href={href} className="mobile-search-pill" data-entrance="center" data-entrance-delay="2">
           <img
             src="/assets/mobile-search-active.svg"
             width="22"
@@ -46,7 +46,7 @@ export function MobileHome({
             Buy
           </button>
         </div>
-        <div className="mobile-discovery-hero">
+        <div className="mobile-discovery-hero" data-entrance="center" data-entrance-delay="3">
           <Image
             src="/assets/home-architecture.jpg"
             alt="contemporary home at dusk"
@@ -69,7 +69,7 @@ export function MobileHome({
         </div>
       </section>
       <section className="mobile-home-properties">
-        <h2>Places to make yours</h2>
+        <h2 data-entrance="left" data-enter-on-view="">Places to make yours</h2>
         <p className="text-sm text-muted">Verified listings · Abuja</p>
         {!properties.length && (
           <p role="status">
@@ -78,13 +78,13 @@ export function MobileHome({
               : "New homes will appear here when available."}
           </p>
         )}
-        <div className="mobile-card-carousel">
+        <div className="mobile-card-carousel" data-entrance-group="">
           {properties.map((property) => (
             <MobilePropertyCard key={property.slug} property={property} />
           ))}
         </div>
         <HomeLink href={href}>Explore all properties</HomeLink>
-        <aside className="mobile-notice">
+        <aside className="mobile-notice" data-entrance="center" data-enter-on-view="">
           <h3>What was checked?</h3>
           <p>
             Every verified listing shows its checks and date. Verification is
@@ -94,7 +94,7 @@ export function MobileHome({
         <p className="text-home-caption text-muted">
           Find the space for your next chapter.
         </p>
-        <aside className="mobile-notice">
+        <aside className="mobile-notice" data-entrance="center" data-enter-on-view="">
           <h3>Have a property to list?</h3>
           <p>
             Register your contact details and share your property with our team.

@@ -1,77 +1,37 @@
-import { AssistantTrigger } from "@/components/features/assistant/trigger";
-import { AccountEntry } from "@/components/access/account-entry";
-/* eslint-disable @next/next/no-img-element -- Keep Figma SVG exports at their exact fractional intrinsic dimensions. */
 import Image from "next/image";
 import Link from "next/link";
-import { HomeLink } from "./home-link";
-export function Hero() {
+import { Icon } from "@/components/common/icon";
+import type { Taxonomy } from "@/types/filters";
+import { HomeSearch } from "./home-search";
+
+export function Hero({ areas }: { areas: Taxonomy["areas"] }) {
   return (
-    <section
-      className="home-hero"
-      data-node-id="28:580"
-      aria-label="The doorway to your next chapter"
-    >
-      <Image
-        src="/assets/home-architecture.jpg"
-        alt="contemporary home surrounded by trees at dusk"
-        fill
-        priority
-        unoptimized
-        sizes="1376px"
-        className="home-cover"
-        data-asset-slot="hero"
-      />
-      <div className="home-photo-overlay" />
-      <header className="home-navigation">
-        <Link href="/" aria-label="Kof’a home" className="home-header-logo">
-          <img
-            src="/assets/home-logo-header.svg"
-            width="144.5"
-            height="46.8333"
-            alt="Kof’a"
-            data-asset-slot="header-logo"
-          />
-        </Link>
-        <div className="home-nav-spacer" />
-        <nav aria-label="Main navigation" className="home-navigation-pill">
-          <Link href="/properties">Find a property</Link>
-          <a href="#how-it-works">How it works</a>
-          <Link href="/list-your-property">List your property</Link>
-        </nav>
-        <div className="home-nav-spacer" />
-        <HomeLink
-          href="/list-your-property"
-          variant="accent"
-          className="home-nav-list"
-        >
-          List a property ↗
-        </HomeLink>
-        <AccountEntry />
-        <AssistantTrigger className="home-nav-ask"/>
-      </header>
-      <p className="home-wordmark" aria-hidden="true">
-        KOF’A
-      </p>
-      <div className="home-hero-copy">
-        <h1 className="text-home-section">The doorway to</h1>
-        <p className="font-editorial text-home-serif italic">
-          your next chapter.
+    <section className="editorial-hero desktop-art" aria-labelledby="desktop-home-title">
+      <picture className="editorial-hero-image">
+        <source media="(min-width: 768px)" srcSet="/assets/desktop-home-hero.webp" />
+        <Image
+          src="/assets/property-placeholder.svg"
+          alt=""
+          data-entrance="right"
+          data-entrance-delay="1"
+          fill
+          unoptimized
+          fetchPriority="high"
+          sizes="(min-width: 1440px) 880px, 62vw"
+        />
+      </picture>
+      <div className="editorial-width editorial-hero-content">
+        <p className="editorial-hero-label" data-entrance="left"><Icon name="shield" /> Verified listings in Abuja</p>
+        <h1 id="desktop-home-title" data-entrance="left" data-entrance-delay="1">A place to call <span>your own.</span></h1>
+        <p className="editorial-hero-description" data-entrance="left" data-entrance-delay="2">
+          Discover verified homes for rent or sale across Abuja, with clear prices and a team to guide you.
         </p>
-        <p className="home-hero-description">
-          Verified properties. Clearer information. A team beside you.
-        </p>
-        <HomeLink href="/properties" variant="accent" className="home-hero-cta">
-          Explore properties ↗
-        </HomeLink>
+        <HomeSearch areas={areas} />
+        <div className="editorial-hero-links" data-entrance="center" data-entrance-delay="3">
+          <Link href="/#verification-at-kofa"><Icon name="shield" /> What we verify</Link>
+          <Link href="/resources/help"><Icon name="chat" /> Speak to our team</Link>
+        </div>
       </div>
-      <aside className="home-trust-label">
-        <h2 className="text-home-card text-primary">
-          A little more certainty.
-        </h2>
-        <p className="text-sm text-muted">
-          See what was checked, when it was checked, and what happens next.
-        </p>
-      </aside>
     </section>
   );
 }

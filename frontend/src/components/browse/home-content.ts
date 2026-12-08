@@ -211,20 +211,3 @@ export const illustrativeListings: readonly HomeListing[] = [
     location: "Guzape, Abuja",
   },
 ];
-export const journeySteps = [
-  {
-    number: "01",
-    title: "Discover your options",
-    body: "Browse prices, availability and the scope of each property’s checks.",
-  },
-  {
-    number: "02",
-    title: "Start a conversation",
-    body: "Express interest and keep your conversation with our team in one place.",
-  },
-  {
-    number: "03",
-    title: "Visit with clarity",
-    body: "Our team arranges the inspection and explains what follows.",
-  },
-] as const;

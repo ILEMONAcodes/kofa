@@ -13,26 +13,13 @@ export function FeaturedProperties({
 }) {
   return (
     <section
-      className="home-featured"
+      className="home-featured editorial-width"
       data-node-id="28:658"
       aria-labelledby="featured-title"
     >
-      <div className="home-featured-heading">
-        <h2 id="featured-title">
-          <span className="block text-home-section">Spaces with</span>
-          <span className="block font-editorial text-home-serif italic text-primary">
-            possibility.
-          </span>
-        </h2>
-        <div className="home-featured-intro">
-          <p className="text-muted">
-            Explore homes with transparent prices and a clear record of
-            verification.
-          </p>
-          <HomeLink href="/properties" className="home-view-cta">
-            View properties ↗
-          </HomeLink>
-        </div>
+      <div className="home-featured-heading" data-entrance="left" data-enter-on-view="">
+        <h2 id="featured-title">Featured properties</h2>
+        <HomeLink href="/properties" variant="secondary">View all properties <span aria-hidden="true">→</span></HomeLink>
       </div>
       {!properties.length && (
         <p role="status">
@@ -41,18 +28,20 @@ export function FeaturedProperties({
             : "New homes will appear here when available."}
         </p>
       )}
-      <div className="home-property-grid">
+      <div className="home-property-grid" data-entrance-group="">
         {properties.slice(0, 3).map((property, index) => (
           <article
             key={property.slug}
             className="home-property-card"
+            data-entrance="center"
+            data-enter-on-view=""
             data-node-id={["28:677", "28:688", "28:699"][index]}
           >
             <Image
               src={property.image}
               alt={property.alt}
               fill
-              sizes="422px"
+              sizes="(min-width: 1080px) 360px, 45vw"
               unoptimized
               className="home-cover"
               data-asset-slot={`card-${index + 1}`}
@@ -90,9 +79,6 @@ export function FeaturedProperties({
           </article>
         ))}
       </div>
-      <p className="text-home-caption text-muted">
-        Find your next home in Abuja.
-      </p>
     </section>
   );
 }

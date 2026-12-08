@@ -39,6 +39,7 @@ export function ResponsiveFilters({
   }, [mobile, open]);
   return mobile ? (
     <dialog
+      data-entrance="center"
       ref={ref}
       className="mobile-filter-dialog"
       aria-label="Make it your search"

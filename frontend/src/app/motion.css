@@ -1,0 +1,76 @@
+@media (prefers-reduced-motion: no-preference) {
+  :where([data-entrance]) {
+    --entrance-x: 0px;
+    --entrance-y: 10px;
+    --entrance-distance: 16px;
+    --entrance-delay: 0ms;
+    --entrance-opacity: 0.84;
+  }
+
+  [data-entrance="left"] {
+    --entrance-x: calc(-1 * var(--entrance-distance));
+    --entrance-y: 0px;
+  }
+
+  [data-entrance="right"] {
+    --entrance-x: var(--entrance-distance);
+    --entrance-y: 0px;
+  }
+
+  [data-entrance-delay="1"] { --entrance-delay: 60ms; }
+  [data-entrance-delay="2"] { --entrance-delay: 120ms; }
+  [data-entrance-delay="3"] { --entrance-delay: 180ms; }
+
+  [data-entrance-group] > [data-entrance]:nth-child(4n + 2) { --entrance-delay: 45ms; }
+  [data-entrance-group] > [data-entrance]:nth-child(4n + 3) { --entrance-delay: 90ms; }
+  [data-entrance-group] > [data-entrance]:nth-child(4n + 4) { --entrance-delay: 135ms; }
+
+  :where([data-entrance]:not([data-enter-on-view]), [data-entered]) {
+    animation: content-entrance 460ms cubic-bezier(0.22, 1, 0.36, 1)
+      var(--entrance-delay) backwards;
+  }
+
+  [data-entrance]:focus-within {
+    --entrance-x: 0px;
+    --entrance-y: 0px;
+    --entrance-opacity: 1;
+  }
+
+  .editorial-hero-image { overflow: clip; }
+  .editorial-hero-image img { --entrance-distance: 28px; }
+
+  .field-control {
+    transition: border-color 160ms ease, background-color 160ms ease;
+  }
+
+  .field-control:is(:hover, :focus-visible):not([aria-invalid="true"]):not(:disabled) {
+    border-color: rgb(var(--primary));
+  }
+
+  @keyframes content-entrance {
+    from {
+      opacity: var(--entrance-opacity);
+      translate: var(--entrance-x) var(--entrance-y);
+    }
+
+    to {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :is(.home-property-card, .mobile-property-card, .editorial-area-card) .home-cover {
+    transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  :is(.home-property-card, .mobile-property-card, .editorial-area-card):is(:hover, :focus-within) .home-cover {
+    transform: scale(1.035);
+  }
+}
+
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  [data-entrance] { --entrance-distance: 6px; }
+  :is(.mobile-result-cards, .mobile-card-carousel) > [data-entrance="center"]:not(:focus-within) { --entrance-y: 6px; }
+}
