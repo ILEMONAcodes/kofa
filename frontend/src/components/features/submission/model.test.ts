@@ -1,23 +1,21 @@
 import { describe, it, expect } from "vitest";
-import { fileProblem, stepProblem, sampleDraft, emptyDraft } from "./model";
+import { fileProblem, stepProblem, optionalProblem, suggestedTitle, sampleDraft, emptyDraft } from "./model";
 describe("listing presentation validation", () => {
   it("accepts complete sample data without changing it", () => {
     for (const step of [
-      "contact",
       "property",
-      "pricing",
-      "features",
       "uploads",
+      "review",
     ] as const)
       expect(stepProblem(step, sampleDraft, 5, 1)).toBeNull();
   });
   it("requires contact details but permits optional email", () => {
-    expect(stepProblem("contact", emptyDraft, 0, 0)).not.toBeNull();
+    expect(stepProblem("review", emptyDraft, 0, 0)).not.toBeNull();
     expect(
-      stepProblem("contact", { ...sampleDraft, email: "" }, 0, 0),
+      stepProblem("review", { ...sampleDraft, email: "" }, 0, 0),
     ).toBeNull();
     expect(
-      stepProblem("contact", { ...sampleDraft, phone: "123" }, 0, 0),
+      stepProblem("review", { ...sampleDraft, phone: "123" }, 0, 0),
     ).not.toBeNull();
   });
   it("validates property description limits", () =>
@@ -33,24 +31,36 @@ describe("listing presentation validation", () => {
     "rejects invalid price %s",
     (price) =>
       expect(
-        stepProblem("pricing", { ...sampleDraft, price }, 0, 0),
+        stepProblem("property", { ...sampleDraft, price }, 0, 0),
       ).not.toBeNull(),
   );
+  it("needs no optional field, and flags problems hidden in the collapsed section", () => {
+    const essentials = { ...sampleDraft, title: "", hint: "", charge: "", charge_label: "", amenities: "" };
+    expect(stepProblem("property", essentials, 0, 0)).toBeNull();
+    expect(optionalProblem({ ...essentials, title: "abc" })).not.toBeNull();
+    expect(optionalProblem({ ...essentials, charge: "5,000" })).not.toBeNull();
+  });
+  it("suggests plain titles", () => {
+    expect(suggestedTitle(emptyDraft)).toBe("");
+    expect(suggestedTitle({ ...sampleDraft, property_type: "studio" })).toBe(
+      "Studio for rent in Wuse 2",
+    );
+  });
   it("requires labels and amounts together", () => {
     expect(
-      stepProblem("pricing", { ...sampleDraft, charge: "" }, 0, 0),
+      stepProblem("property", { ...sampleDraft, charge: "" }, 0, 0),
     ).not.toBeNull();
     expect(
-      stepProblem("pricing", { ...sampleDraft, charge_label: "" }, 0, 0),
+      stepProblem("property", { ...sampleDraft, charge_label: "" }, 0, 0),
     ).not.toBeNull();
   });
   it("requires actual bathroom count and Other descriptions", () => {
     expect(
-      stepProblem("features", { ...sampleDraft, bathrooms: "21" }, 0, 0),
+      stepProblem("property", { ...sampleDraft, bathrooms: "21" }, 0, 0),
     ).not.toBeNull();
     expect(
       stepProblem(
-        "features",
+        "property",
         { ...sampleDraft, furnishing: "other", furnishingOther: "" },
         0,
         0,
@@ -58,7 +68,7 @@ describe("listing presentation validation", () => {
     ).not.toBeNull();
     expect(
       stepProblem(
-        "features",
+        "property",
         { ...sampleDraft, amenities: "Parking,other" },
         0,
         0,

@@ -117,6 +117,8 @@ Format of an entry: Context → Decision → Consequences → Alternatives consi
 
 - 2026-12-28 — BE-4.4 upload retries and limit: the developer in charge asked for both to be fixed. Assumes 30 new listings a day per contact phone is enough for a busy agent, and 300 per IP is an adequate abuse backstop while the client address may be a shared proxy. Contract 0.21.0.
 
+- 2026-12-28 — FE-4.10 shorter listing form: the developer in charge, working both roles, approved a three-screen form and saving typed details on the agent's device. This overrides the earlier FE-4.10 rule against storing contact details in the browser. Local storage holds typed text only, for seven days, with a visible clear action; upload tokens, files and consent are never stored. The five-photo and one-document minimums (OQ-13 limits) are unchanged.
+
 - 2026-10-30 — FE-6.16 administration/support presentation: implement Figma 80:2309 as 50 explicitly fictional UI examples using the merged staff shell. Fee defaults remain illustrative; no configured rates, real payments/ledger changes, permanent case actions, invitations, publication, support contact details or AI-provider calls are introduced. Contract/service integration remains separate; Developer 2 continues authorized frontend work.
 
 - 2026-10-30 — FE-4.14 mobile staff presentation: continue the established fictional design-preview approach for all 37 source views in Figma 79:2309. No frozen-service shapes, identity checks, publication decisions or signed-document access are implemented. Branch retains client preview commit 1564bba; real service integration remains separate. Developer 2 continues explicitly authorized frontend work.

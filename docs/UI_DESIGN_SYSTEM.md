@@ -260,6 +260,8 @@ Presentation preview routes are documented in [the handoff](FIGMA_MOBILE_AUTH.md
 
 Reuse the authentication form shell: 108px header, 20px content rhythm, 12/16 eyebrow, 30/38 heading, 48px controls and 154px persistent actions. Eight views cover six listing steps plus receipt and verification explanation. Photos use 110×84 thumbnails, 12px horizontal gaps and 24px corners. Evidence stays private; optional video is separate. Existing SVG/photo assets match the exports exactly; checkbox checkmark uses `listing-check.svg`.
 
+**Updated 2026-12-28:** the form now has three screens, `/landlord?step=<property|uploads|review>`, plus receipt and verification. Older step links open the property screen. Short related selects sit in pairs (`.listing-pair`). Optional fields sit in one collapsed `.listing-more` section, which states the defaults that will be listed and opens itself when a field inside needs attention. The paragraph below describes the original version.
+
 The local form uses `/landlord?step=<contact|property|pricing|features|uploads|review|verification>`. Explicit `preview=1` adds fictional sample data and receipt. Actual uploads, saved drafts, legal consent and submissions remain unavailable. No landlord account is introduced. See [mobile listing handoff](FIGMA_MOBILE_LANDLORD.md).
 
 ### Connected frontend navigation — 2026-10-31

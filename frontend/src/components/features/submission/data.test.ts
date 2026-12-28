@@ -5,10 +5,13 @@ vi.mock("@/lib/auth/client", () => ({
   currentPolicies: vi.fn().mockResolvedValue({ policies: [] }),
 }));
 import { apiRequest } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/error";
 import { ensureCsrf } from "@/lib/auth/client";
 import {
   createDraft,
   uploadFile,
+  uploadWithRetry,
+  removeUnconfirmedFile,
   removeFile,
   submitDraft,
   submissionOptions,
@@ -55,10 +58,13 @@ describe("anonymous scoped submission transport", () => {
   });
   it("uploads original bytes as multipart with the private capability only in its header", async () => {
     const file = new File(["test"], "proof.pdf", { type: "application/pdf" });
-    await uploadFile(draft, file, "authorization_letter");
+    await uploadFile(draft, file, "authorization_letter", "upload-id");
     const [path, options] = api.mock.calls[0];
     expect(path).toBe("/landlord-submissions/draft-id/files");
-    expect(options?.headers).toEqual({ "X-Upload-Token": "fictional-token" });
+    expect(options?.headers).toEqual({
+      "X-Upload-Token": "fictional-token",
+      "Idempotency-Key": "upload-id",
+    });
     const body = options?.body as FormData;
     expect(body.get("file")).toBe(file);
     expect(body.get("kind")).toBe("authorization_letter");
@@ -88,8 +94,38 @@ describe("anonymous scoped submission transport", () => {
   it("propagates rejected uploads without automatic retry or fake success", async () => {
     api.mockRejectedValueOnce(new Error("service unavailable"));
     await expect(
-      uploadFile(draft, new File(["x"], "x.jpg"), "photo"),
+      uploadFile(draft, new File(["x"], "x.jpg"), "photo", "upload-id"),
     ).rejects.toThrow("unavailable");
     expect(api).toHaveBeenCalledTimes(1);
+  });
+  it("retries unconfirmed uploads with the same ID, but never rejected files", async () => {
+    vi.useFakeTimers();
+    try {
+      const file = new File(["x"], "x.jpg");
+      const onRetry = vi.fn();
+      const receipt = { file_id: "id-1", kind: "photo", size_bytes: 1, status: "uploaded" };
+      api
+        .mockRejectedValueOnce(new ApiError(0, "TIMEOUT", "Too long"))
+        .mockRejectedValueOnce(new ApiError(502, "UPSTREAM_ERROR", "Bad gateway"))
+        .mockResolvedValueOnce({ data: receipt });
+      const pending = uploadWithRetry(draft, file, "photo", "id-1", onRetry);
+      await vi.runAllTimersAsync();
+      expect(await pending).toEqual(receipt);
+      expect(onRetry).toHaveBeenCalledTimes(2);
+      for (const [, options] of api.mock.calls)
+        expect(options?.headers).toMatchObject({ "Idempotency-Key": "id-1" });
+      api.mockClear();
+      api.mockRejectedValue(new ApiError(415, "UNSUPPORTED_MEDIA_TYPE", "Bad file"));
+      await expect(uploadWithRetry(draft, file, "photo", "id-2", onRetry)).rejects.toThrow("Bad file");
+      expect(api).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it("removes an unconfirmed upload whether or not it reached the server", async () => {
+    api.mockRejectedValueOnce(new ApiError(404, "NOT_FOUND", "File not found."));
+    await expect(removeUnconfirmedFile(draft, "id-1")).resolves.toBeUndefined();
+    api.mockRejectedValueOnce(new ApiError(0, "TIMEOUT", "Too long"));
+    await expect(removeUnconfirmedFile(draft, "id-1")).rejects.toThrow("Too long");
   });
 });

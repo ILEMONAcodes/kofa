@@ -12,7 +12,7 @@ export interface LocalMedia {
   sample?: boolean;
   file?: File;
   serverId?: string;
-  state?: "selected" | "uploading" | "uploaded" | "error" | "uncertain";
+  state?: "selected" | "uploading" | "uploaded" | "error";
 }
 export const sampleMedia: LocalMedia[] = [
   "home-living-room.jpg",
@@ -99,7 +99,7 @@ export function MediaPicker({
       if (
         kind === "video" &&
         next.some(
-          (m) => m.kind === "video" && (m.serverId || m.state === "uncertain"),
+          (m) => m.kind === "video" && (m.serverId || m.state === "error"),
         )
       ) {
         errors.push(
@@ -326,11 +326,9 @@ export function MediaPicker({
                     ? "Uploading…"
                     : item.state === "error"
                       ? "Upload failed"
-                      : item.state === "uncertain"
-                        ? "Upload not confirmed"
-                        : item.sample
-                          ? "Property photo"
-                          : "Selected locally"}
+                      : item.sample
+                        ? "Property photo"
+                        : "Selected locally"}
               </p>
               <div>
                 {item.kind === "photo" && (

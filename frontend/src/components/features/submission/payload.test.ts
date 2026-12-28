@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { sampleDraft } from "./model";
-import { submissionPayload, submissionArea, updateLocation } from "./payload";
+import { submissionPayload, submissionArea, updateDraft } from "./payload";
 import type { Taxonomy } from "@/types/filters";
 const taxonomy: Taxonomy = {
   listing_types: ["rent", "sale"],
@@ -35,13 +35,27 @@ const policies = {
 };
 describe("landlord submission payload", () => {
   it("clears dependent selections when location changes, preserving other details", () => {
-    const changed = updateLocation(sampleDraft, "state", "Other state");
+    const changed = updateDraft(sampleDraft, "state", "Other state");
     expect(changed.city).toBe("");
     expect(changed.area).toBe("");
     expect(changed.title).toBe(sampleDraft.title);
-    expect(updateLocation(sampleDraft, "city", "Other city").area).toBe("");
+    expect(updateDraft(sampleDraft, "city", "Other city").area).toBe("");
     expect(submissionArea(changed, taxonomy)).toBeUndefined();
     expect(submissionArea(sampleDraft, taxonomy)?.id).toBe("real-area-id");
+  });
+  it("writes a title when none is typed and keeps payment terms in line with the listing type", () => {
+    expect(
+      submissionPayload({ ...sampleDraft, title: "" }, taxonomy, policies)
+        .property.title,
+    ).toBe("3-bedroom apartment for rent in Wuse 2");
+    const sale = updateDraft(sampleDraft, "listing_type", "sale");
+    expect(sale.payment_terms).toBe("Outright purchase");
+    expect(updateDraft(sale, "listing_type", "rent").payment_terms).toBe(
+      "1 year upfront",
+    );
+    expect(updateDraft(sampleDraft, "period", "month").payment_terms).toBe(
+      "Monthly payment",
+    );
   });
   it("uses real area IDs, integer kobo, current policy versions and normalized amenity codes", () => {
     const body = submissionPayload(sampleDraft, taxonomy, policies);

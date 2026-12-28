@@ -43,43 +43,24 @@ test("anonymous landlord resumes partial uploads and submits; staff verifies/pub
     body: JSON.stringify({ error: { code: "SERVICE_UNAVAILABLE", message: "Temporary test outage", details: [] } }),
   }), { times: 1 });
   await page.goto("/landlord");
-  await page
-    .getByLabel("Full name", { exact: true })
-    .fill("Fictional Browser Owner");
-  await page.getByLabel("Phone number", { exact: true }).fill("08012345678");
-  await page
-    .getByLabel("Email (optional)", { exact: true })
-    .fill("fictional-owner@example.com");
-  await page
-    .getByLabel("Relationship to property", { exact: true })
-    .selectOption("owner");
   await page.getByRole("button", { name: "Retry listing options", exact: true }).click();
   await expect(page.getByRole("button", { name: "Retry listing options", exact: true })).toHaveCount(0);
-  await expect(page.getByLabel("Full name", { exact: true })).toHaveValue("Fictional Browser Owner");
-  await page
-    .getByRole("button", { name: "Continue to property", exact: true })
-    .click();
-  await page.getByLabel("Listing title", { exact: true }).fill(title);
   await page
     .getByLabel("Neighbourhood", { exact: true })
     .selectOption("Wuse 2");
   await page
     .getByLabel("Exact address (private)", { exact: true })
     .fill("12 Private Fictional Street");
+  await page.getByLabel("Price in naira", { exact: true }).fill("3,500,000");
+  await page.getByLabel("Bedrooms", { exact: true }).selectOption("3");
+  await page.getByLabel("Bathrooms", { exact: true }).selectOption("2");
   await page
     .getByRole("textbox", { name: "Property description", exact: true })
     .fill(
       "A bright courtyard apartment with comfortable living spaces and parking.",
     );
-  await page
-    .getByRole("button", { name: "Continue to pricing", exact: true })
-    .click();
-  await page.getByLabel("Price in naira", { exact: true }).fill("3,500,000");
-  await page
-    .getByRole("button", { name: "Continue to features", exact: true })
-    .click();
-  await page.getByLabel("Bedrooms", { exact: true }).selectOption("3");
-  await page.getByLabel("Bathrooms", { exact: true }).selectOption("2");
+  await page.getByText("Add more details (optional)", { exact: true }).click();
+  await page.getByLabel("Listing title", { exact: true }).fill(title);
   await page.getByRole("combobox", { name: "Amenities", exact: true }).click();
   await page.getByRole("option", { name: "Parking", exact: true }).click();
   await page
@@ -98,8 +79,18 @@ test("anonymous landlord resumes partial uploads and submits; staff verifies/pub
       buffer: Buffer.from("not a PDF"),
     });
   await page
-    .getByRole("button", { name: "Review my listing", exact: true })
+    .getByRole("button", { name: "Continue to submit", exact: true })
     .click();
+  await page
+    .getByLabel("Full name", { exact: true })
+    .fill("Fictional Browser Owner");
+  await page.getByLabel("Phone number", { exact: true }).fill("08012345678");
+  await page
+    .getByLabel("Email (optional)", { exact: true })
+    .fill("fictional-owner@example.com");
+  await page
+    .getByLabel("Relationship to property", { exact: true })
+    .selectOption("owner");
   await page
     .getByRole("checkbox", {
       name: "I confirm I am the owner or an authorised representative and the listing information is accurate.",
@@ -175,7 +166,7 @@ test("anonymous landlord resumes partial uploads and submits; staff verifies/pub
       buffer: pdf,
     });
   await page
-    .getByRole("button", { name: "Review my listing", exact: true })
+    .getByRole("button", { name: "Continue to submit", exact: true })
     .click();
   await page
     .getByRole("button", { name: "Submit for review", exact: true })
