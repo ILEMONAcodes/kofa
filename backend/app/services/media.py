@@ -13,7 +13,7 @@ from app.core.config import Settings
 from app.core.errors import AppError, invalid
 from app.models.identity import AuditLog, User
 from app.models.property import PropertyDocument, PropertyMedia
-from app.repositories.media import file_counts, locked_property
+from app.repositories.media import file_counts, locked_property, uploaded_file
 from app.services.media_validation import DOCUMENTS, validate_file
 from app.services.storage import ReadGrant, Storage
 
@@ -83,6 +83,7 @@ def add_file(
     actor_id: uuid.UUID | None = None,
     upload_token: str | None = None,
     caption: str | None = None,
+    requested_id: uuid.UUID | None = None,
 ) -> PropertyMedia | PropertyDocument:
     # Public callers must possess a signed property-scoped capability; no role field accepted.
     if actor_id is not None:
@@ -98,6 +99,16 @@ def add_file(
         prop = locked_property(db, property_id)
         if prop is None:
             raise AppError(404, "NOT_FOUND", "Property not found.")
+        if requested_id is not None:
+            # A retry waits on the property lock, then sees whether the first attempt landed.
+            existing = uploaded_file(db, requested_id)
+            if existing is not None:
+                if existing.property_id != property_id or existing.kind != kind:
+                    raise AppError(
+                        409, "CONFLICT", "This upload was already used for a different file."
+                    )
+                db.commit()  # Releases the lock; nothing was changed.
+                return existing
         if actor is None and prop.status not in {"draft", "changes_requested"}:
             raise AppError(
                 409, "INVALID_STATE_TRANSITION", "This submission no longer accepts uploads."
@@ -118,8 +129,10 @@ def add_file(
                 f"This property already has the maximum of {limit} files for this category.",
                 "max_items",
             )
-        file_id = uuid.uuid4()
-        prefix = f"private/properties/{property_id}/{file_id}"
+        file_id = requested_id or uuid.uuid4()
+        # Storage names are per attempt, so cleaning up a failed attempt can never
+        # remove the object stored by a later retry of the same file.
+        prefix = f"private/properties/{property_id}/{uuid.uuid4()}"
         key = f"{prefix}.{validated.extension}"
         keys.append(key)
         storage.put(key, io.BytesIO(validated.data), validated.mime)
