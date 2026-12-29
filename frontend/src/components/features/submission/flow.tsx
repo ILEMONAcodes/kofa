@@ -1,6 +1,6 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- Exact Figma exports at intrinsic dimensions. */
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Input } from "@/components/common/input";
@@ -14,14 +14,15 @@ import { ApiError } from "@/lib/api/error";
 import {
   submissionOptions,
   createDraft,
-  uploadFile,
+  uploadWithRetry,
   removeFile,
+  removeUnconfirmedFile,
   submitDraft,
   type DraftReceipt,
   type SubmissionReceipt,
   type EvidenceKind,
 } from "./data";
-import { submissionPayload, submissionArea, updateLocation } from "./payload";
+import { submissionPayload, submissionArea, updateDraft } from "./payload";
 import type { Taxonomy } from "@/types/filters";
 import type { CurrentPolicies } from "@/types/auth";
 import { MediaPicker, sampleMedia, type LocalMedia } from "./media";
@@ -32,21 +33,45 @@ import {
   sampleDraft,
   stepProblem,
   displayValue,
+  listingTitle,
+  optionalProblem,
+  suggestedTitle,
   type Draft,
   type Step,
 } from "./model";
+import { shrinkPhoto } from "./photo";
+import {
+  clearListing,
+  contactOnly,
+  hasPropertyDetails,
+  readListing,
+  saveListing,
+  savedForDays,
+} from "./saved";
+const noSubscription = () => () => {};
 export function SubmissionFlow() {
   const params = useSearchParams();
   const router = useRouter();
   const [reset, setReset] = useState(0);
   const preview = false;
+  const mounted = useSyncExternalStore(
+    noSubscription,
+    () => true,
+    () => false,
+  );
+  // Read once per listing, after hydration; later saves must not remount the form.
+  const saved = useMemo(
+    () => ({ listing: reset, draft: mounted ? readListing() : null }),
+    [mounted, reset],
+  );
   const requested = params.get("step");
   const step = steps.includes(requested as Step)
     ? (requested as Step)
-    : "contact";
+    : "property";
   return (
     <Wizard
-      key={reset}
+      key={`${saved.listing}-${saved.draft ? "restored" : "new"}`}
+      initialDraft={saved.draft}
       onRestart={() => {
         router.replace("/landlord");
         setReset((v) => v + 1);
@@ -60,14 +85,16 @@ function Wizard({
   preview,
   step: requestedStep,
   onRestart,
+  initialDraft,
 }: {
   preview: boolean;
   step: Step;
   onRestart: () => void;
+  initialDraft: Draft | null;
 }) {
   const [receipt, setReceipt] = useState<SubmissionReceipt | null>(null);
   const step =
-    requestedStep === "receipt" && !receipt ? "contact" : requestedStep;
+    requestedStep === "receipt" && !receipt ? "property" : requestedStep;
   const [configuration, setConfiguration] = useState<{
     taxonomy: Taxonomy;
     policies: CurrentPolicies;
@@ -83,7 +110,6 @@ function Wizard({
   const [evidenceKind, setEvidenceKind] =
     useState<EvidenceKind>("ownership_proof");
   const evidenceSnapshot = useRef<EvidenceKind>("ownership_proof");
-  const [uncertain, setUncertain] = useState(false);
   async function loadOptions() {
     setOptionsLoading(true);
     setConfigurationError("");
@@ -128,7 +154,17 @@ function Wizard({
         : "Unable to continue. Try again.";
 
   const router = useRouter();
-  const [draft, setDraft] = useState<Draft>(preview ? sampleDraft : emptyDraft);
+  const [draft, setDraft] = useState<Draft>(
+    preview ? sampleDraft : (initialDraft ?? emptyDraft),
+  );
+  const [restored, setRestored] = useState(
+    () => !!initialDraft && hasPropertyDetails(initialDraft),
+  );
+  const more = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (receipt) saveListing(contactOnly(draft));
+    else if (draft !== emptyDraft && draft !== initialDraft) saveListing(draft);
+  }, [draft, receipt, initialDraft]);
   const [media, setMedia] = useState<LocalMedia[]>(
     preview
       ? [
@@ -163,7 +199,7 @@ function Wizard({
   }, [step]);
   const set = (key: string, value: string) => {
     if (busy || savedDraft) return;
-    setDraft((d) => updateLocation(d, key, value));
+    setDraft((d) => updateDraft(d, key, value));
     setError("");
   };
   const path = (next: Step, sample = preview) =>
@@ -172,7 +208,7 @@ function Wizard({
     if (inFlight.current) return;
     if (
       savedDraft &&
-      ["contact", "property", "pricing", "features"].includes(next)
+      next === "property"
     ) {
       setError(
         "This draft has been saved. Finish its files and submission, or start a new listing to change its details.",
@@ -213,11 +249,9 @@ function Wizard({
       minLength={
         key === "full_name"
           ? 2
-          : key === "title"
+          : key === "title" || key === "address"
             ? 5
-            : key === "address"
-              ? 5
-              : undefined
+            : undefined
       }
       maxLength={
         key === "full_name"
@@ -270,7 +304,7 @@ function Wizard({
           onChange={(e) => set(key, e.target.value)}
           required={!optional}
           options={[
-            { value: "", label: optional ? "None" : "Choose an option" },
+            { value: "", label: optional ? "None" : ["bedrooms", "bathrooms"].includes(key) ? "Select" : "Choose an option" },
             ...options,
             ...(other ? [{ value: "other", label: "Other" }] : []),
           ]}
@@ -363,11 +397,33 @@ function Wizard({
       </div>
     );
   };
+  const states = [
+    ...new Set(configuration?.taxonomy.areas.map((a) => a.state) ?? []),
+  ];
+  const cities = [
+    ...new Set(
+      configuration?.taxonomy.areas
+        .filter((a) => a.state === draft.state)
+        .map((a) => a.city) ?? [],
+    ),
+  ];
+  // Ask only when there is a real choice, or the current value is not available.
+  const needsChoice = (key: string, values: string[]) =>
+    values.length > 1 || (!!configuration && !values.includes(draft[key]));
+  const counts = Array.from({ length: 21 }, (_, i) => String(i));
+  const listedTerms = [
+    friendly("furnishing"),
+    friendly("availability"),
+    displayValue(draft, "payment_terms"),
+    draft.negotiable === "yes" ? "Negotiable" : "Price not negotiable",
+  ].join(" · ");
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (inFlight.current) return;
     const issue = stepProblem(step, draft, photoCount, docCount);
     if (issue) {
+      if (step === "property" && optionalProblem(draft) === issue && more.current)
+        more.current.open = true;
       setError(issue);
       return;
     }
@@ -385,7 +441,7 @@ function Wizard({
       go(steps[steps.indexOf(step) + 1]);
       return;
     }
-    for (const key of steps.slice(0, 5)) {
+    for (const key of (["property", "uploads"] as const)) {
       const missing = stepProblem(key, draft, photoCount, docCount);
       if (missing) {
         go(key);
@@ -402,12 +458,6 @@ function Wizard({
     if (!configuration) {
       setError(
         "Load the current listing options and policy versions before submitting.",
-      );
-      return;
-    }
-    if (uncertain || media.some((m) => m.state === "uncertain")) {
-      setError(
-        "A previous request could not be confirmed. Keep this page open and contact Help before starting another listing.",
       );
       return;
     }
@@ -436,18 +486,9 @@ function Wizard({
       let remote = serverDraft.current;
       if (!remote) {
         setProgress("Saving your private draft…");
-        try {
-          remote = await createDraft(payload);
-        } catch (issue) {
-          if (
-            issue instanceof ApiError &&
-            (issue.status === 0 ||
-              issue.code === "UPSTREAM_ERROR" ||
-              issue.status === 500)
-          )
-            setUncertain(true);
-          throw issue;
-        }
+        // If this is not confirmed, trying again makes a new private draft. The
+        // unused one keeps the status "draft" and can never be submitted from here.
+        remote = await createDraft(payload);
         serverDraft.current = remote;
         setSavedDraft(remote);
         savedPayload.current = fingerprint;
@@ -465,10 +506,15 @@ function Wizard({
           ),
         );
         try {
-          const uploaded = await uploadFile(
+          const uploaded = await uploadWithRetry(
             remote,
-            item.file,
+            item.kind === "photo" ? await shrinkPhoto(item.file) : item.file,
             item.kind === "document" ? evidenceSnapshot.current : item.kind,
+            item.id,
+            () =>
+              setProgress(
+                `Connection problem. Trying file ${i + 1} of ${media.length} again…`,
+              ),
           );
           setMedia((items) =>
             items.map((m) =>
@@ -478,15 +524,10 @@ function Wizard({
             ),
           );
         } catch (issue) {
-          const unknown =
-            issue instanceof ApiError &&
-            (issue.status === 0 ||
-              issue.code === "UPSTREAM_ERROR" ||
-              issue.status === 500);
           setMedia((items) =>
             items.map((m) =>
               m.id === item.id
-                ? { ...m, state: unknown ? "uncertain" : "error" }
+                ? { ...m, state: "error" }
                 : m,
             ),
           );
@@ -502,7 +543,7 @@ function Wizard({
       setError(failureText(issue));
       setProgress(
         serverDraft.current
-          ? "Your submission is not confirmed. Successfully uploaded files remain attached to this draft."
+          ? "Not submitted yet. Uploaded files are kept. Press Submit for review to carry on from where it stopped, or remove the file that failed."
           : "Your draft was not confirmed. Check the error before trying again.",
       );
     } finally {
@@ -513,15 +554,13 @@ function Wizard({
   async function deleteMedia(item: LocalMedia) {
     if (inFlight.current)
       throw new Error("Wait for the current operation to finish.");
-    if (item.state === "uncertain")
-      throw new Error(
-        "This upload was not confirmed. Contact Help with your draft ID before restarting.",
-      );
     inFlight.current = true;
     setBusy(true);
     try {
       if (item.serverId && serverDraft.current)
         await removeFile(serverDraft.current, item.serverId);
+      else if (item.state === "error" && serverDraft.current)
+        await removeUnconfirmedFile(serverDraft.current, item.id);
       setMedia((items) => items.filter((m) => m.id !== item.id));
       setError("");
     } catch (issue) {
@@ -552,9 +591,38 @@ function Wizard({
           <p className="auth-description">{data.description}</p>
           {!receipt && (
             <p className="auth-small">
-              Keep this page open until submission finishes. Refreshing clears
-              the form and selected files from this device.
+              Your typed details, including contact details and address, are
+              saved on this device for {savedForDays} days. Photos and documents
+              are not, so keep this page open once you add them.{" "}
+              <button
+                type="button"
+                className="auth-text-link"
+                disabled={busy}
+                onClick={() => {
+                  if (!window.confirm("Clear everything typed and selected for this listing?")) return;
+                  clearListing();
+                  onRestart();
+                }}
+              >
+                Clear saved details
+              </button>
             </p>
+          )}
+          {restored && !receipt && !savedDraft && (
+            <div className="auth-callout" role="status">
+              <p>Welcome back</p>
+              <p>
+                We restored what you typed. Photos and documents need to be
+                selected again.
+              </p>
+              <button
+                type="button"
+                className="auth-text-link"
+                onClick={() => setRestored(false)}
+              >
+                Dismiss
+              </button>
+            </div>
           )}
           {!configuration && !configurationError && (
             <p role="status">Loading listing options…</p>
@@ -602,57 +670,29 @@ function Wizard({
             />
           )}
 
-          {(uncertain || media.some((m) => m.state === "uncertain")) && (
-            <Link href="/resources/help">Get help with this draft</Link>
-          )}
-          {step === "contact" && (
-            <>
-              {field("full_name", "Full name", "Your full name")}
-              {field("phone", "Phone number", "+234", false, "tel")}
-              {field(
-                "email",
-                "Email (optional)",
-                "you@example.com",
-                true,
-                "email",
-              )}
-              {select(
-                "relationship",
-                "Relationship to property",
-                ["owner", "authorized_agent", "developer", "property_manager"],
-                false,
-              )}
-              {callout(
-                "Your contact details stay private",
-                "Visitors and clients speak with Kof’a. Your phone, email and evidence documents are not displayed publicly.",
-              )}
-            </>
-          )}
           {step === "property" && (
             <>
-              {field("title", "Listing title", "3-bedroom flat, Wuse 2")}
-              {select("property_type", "Property type", configuration?.taxonomy.property_types ?? [
-                "apartment",
-                "house",
-                "duplex",
-                "bungalow",
-                "terrace",
-                "studio",
-                "room",
-              ], false)}
-              {select("intended_use", "Intended use", ["residential"], false)}
-              {select("state", "State", [
-                ...new Set(
-                  configuration?.taxonomy.areas.map((a) => a.state) ?? [],
-                ),
-              ], false)}
-              {select("city", "City", [
-                ...new Set(
-                  configuration?.taxonomy.areas
-                    .filter((a) => a.state === draft.state)
-                    .map((a) => a.city) ?? [],
-                ),
-              ], false)}
+              <div className="listing-pair">
+                {select("listing_type", "Rent or sale", ["rent", "sale"], false)}
+                {select(
+                  "property_type",
+                  "Property type",
+                  configuration?.taxonomy.property_types ?? [
+                    "apartment",
+                    "house",
+                    "duplex",
+                    "bungalow",
+                    "terrace",
+                    "studio",
+                    "room",
+                  ],
+                  false,
+                )}
+              </div>
+              {needsChoice("state", states) &&
+                select("state", "State", states, false)}
+              {needsChoice("city", cities) &&
+                select("city", "City", cities, false)}
               {select(
                 "area",
                 "Neighbourhood",
@@ -663,22 +703,18 @@ function Wizard({
                   .map((a) => a.neighbourhood) ?? [],
                 false,
               )}
-              <p className="auth-small">Location missing? Contact our team through Help so it can be added before you submit.</p>
               {field(
                 "address",
                 "Exact address (private)",
                 "12 Example Street, Wuse 2",
               )}
-              {field(
-                "hint",
-                "Public location hint",
-                "Near the neighbourhood centre",
-                true,
-              )}
-              {callout(
-                "A public neighbourhood, a private address",
-                "Only approximate location information appears in the public listing. Our team handles exact-address disclosure through the inspection process.",
-              )}
+              {money("price", "Price in naira")}
+              {draft.listing_type === "rent" &&
+                select("period", "Rent period", ["year", "month"], false)}
+              <div className="listing-pair">
+                {select("bedrooms", "Bedrooms", counts, false)}
+                {select("bathrooms", "Bathrooms", counts, false)}
+              </div>
               <label className="listing-textarea">
                 Property description
                 <textarea
@@ -692,92 +728,100 @@ function Wizard({
                   placeholder="Describe the space and what it offers"
                 />
               </label>
-              <label className="listing-textarea">
-                Landlord conditions (optional)
-                <textarea
-                  name="conditions"
-                  value={draft.conditions ?? ""}
-                  onChange={(e) => set("conditions", e.target.value)}
-                  maxLength={2000}
-                  className="field-control"
-                  placeholder="Any conditions prospective residents should know"
-                />
-              </label>
-            </>
-          )}
-          {step === "pricing" && (
-            <>
-              {select("listing_type", "Rent or sale", ["rent", "sale"], false)}
-              {money("price", "Price in naira")}
-              {draft.listing_type === "rent" &&
-                select("period", "Rent period", ["year", "month"], false)}
-              {select("negotiable", "Negotiable?", ["no", "yes"], false)}
-              {select(
-                "payment_terms",
-                "Payment terms",
-                draft.listing_type === "rent"
-                  ? ["1 year upfront", "6 months upfront", "Monthly payment"]
-                  : ["Outright purchase", "Instalment payment"],
-              )}
-              {select(
-                "charge_label",
-                "Additional charge label",
-                ["Caution fee", "Service charge", "Maintenance charge"],
-                true,
-                true,
-              )}
-              {money("charge", "Additional charge in naira", true)}
-              {callout(
-                "Property charges and service fees",
-                "List all additional property charges here. Our team will explain any service fees separately before you agree to proceed.",
-              )}
-            </>
-          )}
-          {step === "features" && (
-            <>
-              {select(
-                "bedrooms",
-                "Bedrooms",
-                Array.from({ length: 21 }, (_, i) => String(i)),
-              )}
-              {select(
-                "bathrooms",
-                "Bathrooms",
-                Array.from({ length: 21 }, (_, i) => String(i)),
-                false,
-              )}
-              {select("furnishing", "Furnishing", [
-                "unfurnished",
-                "semi_furnished",
-                "furnished",
-              ])}
-              {select(
-                "availability",
-                "Availability",
-                ["available", "under_offer", "unavailable"],
-                false,
-              )}
-              <PopoverSelect
-                label="Amenities"
-                title="Property amenities"
-                description="Choose all that apply."
-                multiple
-                value={draft.amenities ?? ""}
-                options={[
-                  ...(configuration?.taxonomy.amenities.map((a) => ({
-                    value: a.code,
-                    label: a.label,
-                  })) ?? []),
-                  { value: "other", label: "Other" },
-                ]}
-                onChange={(value) => set("amenities", value)}
-              />
-              {draft.amenities?.split(",").includes("other") &&
-                field(
-                  "amenitiesOther",
-                  "Amenities — specify your preference",
-                  "Specify your preference",
-                )}
+              <details
+                ref={more}
+                className="listing-more"
+                onInvalidCapture={(event) => {
+                  event.currentTarget.open = true;
+                }}
+              >
+                <summary>Add more details (optional)</summary>
+                <p className="auth-small">
+                  Unless you change them here, we will list: {listedTerms}.
+                </p>
+                <div className="listing-more-fields">
+                  {field(
+                    "title",
+                    "Listing title",
+                    suggestedTitle(draft) || "Written for you",
+                    true,
+                  )}
+                  {select(
+                    "furnishing",
+                    "Furnishing",
+                    configuration?.taxonomy.furnishing ?? [
+                      "unfurnished",
+                      "semi_furnished",
+                      "furnished",
+                    ],
+                    false,
+                  )}
+                  {select(
+                    "availability",
+                    "Availability",
+                    ["available", "under_offer", "unavailable"],
+                    false,
+                  )}
+                  <PopoverSelect
+                    label="Amenities"
+                    title="Property amenities"
+                    description="Choose all that apply."
+                    multiple
+                    value={draft.amenities ?? ""}
+                    options={[
+                      ...(configuration?.taxonomy.amenities.map((a) => ({
+                        value: a.code,
+                        label: a.label,
+                      })) ?? []),
+                      { value: "other", label: "Other" },
+                    ]}
+                    onChange={(value) => set("amenities", value)}
+                  />
+                  {draft.amenities?.split(",").includes("other") &&
+                    field(
+                      "amenitiesOther",
+                      "Amenities — specify your preference",
+                      "Specify your preference",
+                    )}
+                  {select("negotiable", "Negotiable?", ["no", "yes"], false)}
+                  {select(
+                    "payment_terms",
+                    "Payment terms",
+                    draft.listing_type === "rent"
+                      ? ["1 year upfront", "6 months upfront", "Monthly payment"]
+                      : ["Outright purchase", "Instalment payment"],
+                  )}
+                  {select(
+                    "charge_label",
+                    "Additional charge label",
+                    ["Caution fee", "Service charge", "Maintenance charge"],
+                    true,
+                    true,
+                  )}
+                  {money("charge", "Additional charge in naira", true)}
+                  {field(
+                    "hint",
+                    "Public location hint",
+                    "Near the neighbourhood centre",
+                    true,
+                  )}
+                  <label className="listing-textarea">
+                    Landlord conditions
+                    <textarea
+                      name="conditions"
+                      value={draft.conditions ?? ""}
+                      onChange={(e) => set("conditions", e.target.value)}
+                      maxLength={2000}
+                      className="field-control"
+                      placeholder="Any conditions prospective residents should know"
+                    />
+                  </label>
+                </div>
+              </details>
+              <p className="auth-small">
+                The public listing shows the neighbourhood, not the exact address.
+                Neighbourhood missing? Contact our team through Help.
+              </p>
             </>
           )}
           <div className="listing-media-fields" hidden={step !== "uploads"}>
@@ -805,36 +849,33 @@ function Wizard({
           </div>
           {step === "review" && (
             <>
-              {callout(
-                "Your contact · private",
-                preview
-                  ? "Property owner · Phone and optional email are only visible to staff."
-                  : `${draft.full_name || "Name not provided"} · Phone and optional email are only visible to staff.`,
+              {field("full_name", "Full name", "Your full name")}
+              {field("phone", "Phone number", "08012345678", false, "tel")}
+              {field(
+                "email",
+                "Email (optional)",
+                "you@example.com",
+                true,
+                "email",
               )}
-              {edit("contact", "Edit your contact")}
+              {select(
+                "relationship",
+                "Relationship to property",
+                ["owner", "authorized_agent", "developer", "property_manager"],
+                false,
+              )}
+              <p className="auth-small">
+                Your phone, email and evidence documents are never shown
+                publicly. Clients speak with Kof’a.
+              </p>
               {callout(
-                "Property",
-                `${displayValue(draft, "title")} · ${friendly("property_type")} · ${friendly("intended_use")}\nExact address is private.`,
+                listingTitle(draft) || "Your property",
+                `${moneyText(draft.price)}${draft.listing_type === "rent" ? ` /${draft.period}` : ""} · ${displayValue(draft, "bedrooms")} bed · ${displayValue(draft, "bathrooms")} bath\n${listedTerms}${draft.charge_label ? `\n${displayValue(draft, "charge_label")}: ${moneyText(draft.charge)}` : ""}`,
               )}
               {edit("property", "Edit property")}
               {callout(
-                "Price and terms",
-                `${moneyText(draft.price)}${draft.listing_type === "rent" ? ` /${draft.period}` : ""} · ${displayValue(draft, "payment_terms")}\n${draft.charge_label ? `${displayValue(draft, "charge_label")}: ${moneyText(draft.charge)}` : "No additional charges listed"}`,
-              )}
-              {edit("pricing", "Edit price and terms")}
-              {callout(
-                "Features",
-                `${displayValue(draft, "bedrooms")} bed · ${displayValue(draft, "bathrooms")} bath · ${friendly("furnishing")}\n${
-                  draft.amenities
-                    ?.split(",")
-                    .filter((value) => value !== "other")
-                    .join(" · ") || "No amenities selected"
-                }${draft.amenitiesOther ? ` · ${draft.amenitiesOther}` : ""}`,
-              )}
-              {edit("features", "Edit features")}
-              {callout(
                 "Photos and evidence",
-                `${photoCount} property photos ${savedDraft ? "attached to draft or awaiting upload" : "selected locally"} · ${docCount} private ownership document${docCount === 1 ? "" : "s"} ${savedDraft ? "attached to draft or awaiting upload" : "selected locally"}`,
+                `${photoCount} photo${photoCount === 1 ? "" : "s"} · ${docCount} private document${docCount === 1 ? "" : "s"} · ${media.some((m) => m.kind === "video") ? "1 video" : "No video"}\nPhotos and video may be public after approval. Documents stay private.`,
               )}
               {edit("uploads", "Edit photos and evidence")}
               {(
@@ -877,11 +918,6 @@ function Wizard({
               >
                 View Terms and Privacy Policy
               </button>
-              <div className="auth-callout listing-review-video">
-                <p>Optional walkthrough video</p>
-                <p>{`${media.find((m) => m.kind === "video")?.name ?? (preview ? "walkthrough.mp4 · Ready" : "No video selected")} · Optional. Photos and video may be public after approval; ownership documents remain private.`}</p>
-                {edit("uploads", "Edit photos / video")}
-              </div>
             </>
           )}
           {step === "receipt" && (
@@ -958,12 +994,12 @@ function Wizard({
             form="listing-form"
             type="submit"
             loading={busy}
-            disabled={uncertain || ((step === "property" || step === "review") && optionsLoading)}
+            disabled={(step === "property" || step === "review") && optionsLoading}
           >
             {data.action}
           </Button>
         )}
-        {step === "contact" || step === "verification" ? (
+        {step === "property" || step === "verification" ? (
           <Link className={buttonStyles("subtle")} href="/properties">
             Back to browsing
           </Link>

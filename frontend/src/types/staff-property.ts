@@ -75,6 +75,8 @@ export interface StaffDetail extends StaffSummary {
   allowed_actions: string[];
   allowed_workflows: string[];
   publication_blockers: string[];
+  /** Safety stops only. Absent while an older backend is deployed. */
+  publication_holds?: string[];
   description: string;
   intended_use: string;
   area_id: string;

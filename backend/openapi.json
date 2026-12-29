@@ -221,6 +221,13 @@
             "title": "Publication Blockers",
             "type": "array"
           },
+          "publication_holds": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Publication Holds",
+            "type": "array"
+          },
           "published_at": {
             "anyOf": [
               {
@@ -351,6 +358,7 @@
           "allowed_actions",
           "allowed_workflows",
           "publication_blockers",
+          "publication_holds",
           "description",
           "intended_use",
           "area_id",
@@ -5435,6 +5443,45 @@
           "version"
         ],
         "title": "Qualify",
+        "type": "object"
+      },
+      "QuickPublish": {
+        "additionalProperties": false,
+        "description": "One staff confirmation covering the required checks and the landlord's agreement.",
+        "properties": {
+          "approval_method": {
+            "enum": [
+              "phone",
+              "whatsapp",
+              "email",
+              "in_person"
+            ],
+            "title": "Approval Method",
+            "type": "string"
+          },
+          "checks_confirmed": {
+            "const": true,
+            "title": "Checks Confirmed",
+            "type": "boolean"
+          },
+          "landlord_approved": {
+            "const": true,
+            "title": "Landlord Approved",
+            "type": "boolean"
+          },
+          "version": {
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "checks_confirmed",
+          "landlord_approved",
+          "approval_method",
+          "version"
+        ],
+        "title": "QuickPublish",
         "type": "object"
       },
       "ReadInput": {
@@ -11863,6 +11910,56 @@
           }
         },
         "summary": "Patch Media"
+      }
+    },
+    "/api/v1/admin/properties/{id}/quick-publish": {
+      "post": {
+        "operationId": "quick_publish_api_v1_admin_properties__id__quick_publish_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuickPublish"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MutationEnvelope"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Quick Publish"
       }
     },
     "/api/v1/admin/properties/{id}/transitions": {

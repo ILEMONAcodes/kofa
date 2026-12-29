@@ -298,3 +298,10 @@ def landlord_approval(
     id: UUID, data: workflow_schema.ApprovalInput, actor=Depends(STAFF), db=Depends(get_db)
 ):
     return {"data": workflow.approve_landlord(db, actor.id, id, data)}
+
+
+@router.post("/properties/{id}/quick-publish", response_model=schema.MutationEnvelope)
+def quick_publish(
+    id: UUID, data: workflow_schema.QuickPublish, actor=Depends(STAFF), db=Depends(get_db)
+):
+    return {"data": workflow.quick_publish(db, actor.id, id, data)}

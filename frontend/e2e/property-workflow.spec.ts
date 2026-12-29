@@ -44,6 +44,15 @@ test("staff verifies and records owner approval before publishing; edits invalid
       "completed.",
     );
   }
+  const publishButton = page.getByRole("button", {
+    name: "Approve and publish",
+    exact: true,
+  });
+  await expect(publishButton).toBeVisible();
+  await expect(listingAction()).toBeHidden();
+  await page
+    .getByRole("button", { name: "Show other actions", exact: true })
+    .click();
   await expect(listingAction().locator('option[value="publish"]')).toHaveCount(
     0,
   );
@@ -122,6 +131,9 @@ test("staff verifies and records owner approval before publishing; edits invalid
   await page
     .getByRole("link", { name: "Property details", exact: true })
     .click();
+  await page
+    .getByRole("button", { name: "Show other actions", exact: true })
+    .click();
   await expect(listingAction().locator('option[value="publish"]')).toHaveCount(
     0,
   );
@@ -146,11 +158,41 @@ test("staff verifies and records owner approval before publishing; edits invalid
     await (await page.request.get(`/api/v1/admin/properties/${id}`)).json()
   ).data;
   expect(record.status).toBe("unpublished");
+  // One tick and one button republish without repeating the detailed review.
+  const confirmation = page.getByRole("checkbox", {
+    name: /^I checked the identity/,
+  });
+  await publishButton.click();
+  expect(
+    await confirmation.evaluate((el: HTMLInputElement) => el.validity.valid),
+  ).toBe(false);
+  // A colleague's change refreshes the page instead of publishing unseen details.
+  const latest = (
+    await (await page.request.get(`/api/v1/admin/properties/${id}`)).json()
+  ).data;
+  const edited = await page.request.patch(`/api/v1/admin/properties/${id}`, {
+    headers,
+    data: { bedrooms: latest.bedrooms + 1, version: latest.version },
+  });
+  expect(edited.status()).toBe(200);
+  await confirmation.check();
+  await publishButton.click();
+  await expect(page.locator(".staff-live").getByRole("alert")).toContainText(
+    "Someone else just updated this listing.",
+  );
+  await expect(confirmation).not.toBeChecked();
+  await confirmation.check();
+  await publishButton.click();
+  await expect(
+    page.getByRole("link", { name: "View live listing", exact: true }),
+  ).toBeVisible();
+  await transition("unpublish", "Availability requires a new confirmation.");
   await transition("archive");
   await expect(listingAction()).toHaveCount(0);
   await reviewLogin(page, "admin");
   await page.goto(`/staff/property?id=${id}`);
   await transition("reopen", "Owner supplied updated information.");
+  await expect(publishButton).toBeVisible();
   for (const width of [360, 1280]) {
     await page.setViewportSize({ width, height: 844 });
     expect(
@@ -158,6 +200,13 @@ test("staff verifies and records owner approval before publishing; edits invalid
         .locator(".journey-body")
         .evaluate((el) => el.scrollWidth <= el.clientWidth),
     ).toBe(true);
+    await page
+      .getByRole("link", { name: "Go to publish", exact: true })
+      .click();
+    await expect(publishButton).toBeInViewport();
+    await page.screenshot({
+      path: `/tmp/kofa-one-page-publish-${width}.png`,
+    });
   }
   const result = await new AxeBuilder({ page })
     .include(".staff-live")

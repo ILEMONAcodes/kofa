@@ -322,8 +322,27 @@
   font-optical-sizing: auto;
   font-variation-settings: normal;
 }
-.listing-review-video > button {
-  width: 100%;
+.listing-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.listing-more {
+  padding: 4px 16px;
+  border: 1px solid rgb(var(--border));
+  border-radius: var(--radius-lg);
+}
+.listing-more > summary {
+  min-height: 44px;
+  padding-block: 10px;
+  cursor: pointer;
+  font-weight: 500;
+  color: rgb(var(--primary));
+}
+.listing-more-fields {
+  display: grid;
+  gap: 18px;
+  padding-block: 16px;
 }
 
 .listing-money .listing-currency {

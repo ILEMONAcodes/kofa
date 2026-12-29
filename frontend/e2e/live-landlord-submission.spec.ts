@@ -43,43 +43,24 @@ test("anonymous landlord resumes partial uploads and submits; staff verifies/pub
     body: JSON.stringify({ error: { code: "SERVICE_UNAVAILABLE", message: "Temporary test outage", details: [] } }),
   }), { times: 1 });
   await page.goto("/landlord");
-  await page
-    .getByLabel("Full name", { exact: true })
-    .fill("Fictional Browser Owner");
-  await page.getByLabel("Phone number", { exact: true }).fill("08012345678");
-  await page
-    .getByLabel("Email (optional)", { exact: true })
-    .fill("fictional-owner@example.com");
-  await page
-    .getByLabel("Relationship to property", { exact: true })
-    .selectOption("owner");
   await page.getByRole("button", { name: "Retry listing options", exact: true }).click();
   await expect(page.getByRole("button", { name: "Retry listing options", exact: true })).toHaveCount(0);
-  await expect(page.getByLabel("Full name", { exact: true })).toHaveValue("Fictional Browser Owner");
-  await page
-    .getByRole("button", { name: "Continue to property", exact: true })
-    .click();
-  await page.getByLabel("Listing title", { exact: true }).fill(title);
   await page
     .getByLabel("Neighbourhood", { exact: true })
     .selectOption("Wuse 2");
   await page
     .getByLabel("Exact address (private)", { exact: true })
     .fill("12 Private Fictional Street");
+  await page.getByLabel("Price in naira", { exact: true }).fill("3,500,000");
+  await page.getByLabel("Bedrooms", { exact: true }).selectOption("3");
+  await page.getByLabel("Bathrooms", { exact: true }).selectOption("2");
   await page
     .getByRole("textbox", { name: "Property description", exact: true })
     .fill(
       "A bright courtyard apartment with comfortable living spaces and parking.",
     );
-  await page
-    .getByRole("button", { name: "Continue to pricing", exact: true })
-    .click();
-  await page.getByLabel("Price in naira", { exact: true }).fill("3,500,000");
-  await page
-    .getByRole("button", { name: "Continue to features", exact: true })
-    .click();
-  await page.getByLabel("Bedrooms", { exact: true }).selectOption("3");
-  await page.getByLabel("Bathrooms", { exact: true }).selectOption("2");
+  await page.getByText("Add more details (optional)", { exact: true }).click();
+  await page.getByLabel("Listing title", { exact: true }).fill(title);
   await page.getByRole("combobox", { name: "Amenities", exact: true }).click();
   await page.getByRole("option", { name: "Parking", exact: true }).click();
   await page
@@ -98,8 +79,18 @@ test("anonymous landlord resumes partial uploads and submits; staff verifies/pub
       buffer: Buffer.from("not a PDF"),
     });
   await page
-    .getByRole("button", { name: "Review my listing", exact: true })
+    .getByRole("button", { name: "Continue to submit", exact: true })
     .click();
+  await page
+    .getByLabel("Full name", { exact: true })
+    .fill("Fictional Browser Owner");
+  await page.getByLabel("Phone number", { exact: true }).fill("08012345678");
+  await page
+    .getByLabel("Email (optional)", { exact: true })
+    .fill("fictional-owner@example.com");
+  await page
+    .getByLabel("Relationship to property", { exact: true })
+    .selectOption("owner");
   await page
     .getByRole("checkbox", {
       name: "I confirm I am the owner or an authorised representative and the listing information is accurate.",
@@ -175,7 +166,7 @@ test("anonymous landlord resumes partial uploads and submits; staff verifies/pub
       buffer: pdf,
     });
   await page
-    .getByRole("button", { name: "Review my listing", exact: true })
+    .getByRole("button", { name: "Continue to submit", exact: true })
     .click();
   await page
     .getByRole("button", { name: "Submit for review", exact: true })
@@ -253,60 +244,20 @@ test("anonymous landlord resumes partial uploads and submits; staff verifies/pub
       "completed.",
     );
   }
-  await transition(staff, "start_review");
-  await staff
-    .getByLabel("Verification scope", { exact: true })
-    .fill(
-      "Identity, ownership, location, price and property features checked.",
-    );
-  for (const code of [
-    "Identity",
-    "Ownership docs",
-    "Location",
-    "Price",
-    "Features",
-  ])
-    await staff
-      .getByLabel(`${code} result`, { exact: true })
-      .selectOption("pass");
-  await staff
-    .getByLabel("Ownership docs evidence", { exact: true })
-    .selectOption(record.documents[0].id);
-  await staff
-    .getByRole("button", { name: "Save verification checklist", exact: true })
-    .click();
   await expect(
-    staff.getByText(
-      "Verification checklist saved. Complete it when the review is finished.",
-      { exact: true },
-    ),
+    staff.getByRole("link", { name: "Open ownership proof", exact: true }),
   ).toBeVisible();
+  await expect(staff.locator(".live-staff-photos img")).toHaveCount(4);
+  await staff.getByRole("checkbox", { name: /^I checked the identity/ }).check();
   await staff
-    .getByRole("button", {
-      name: "Complete verification as passed",
-      exact: true,
-    })
+    .getByRole("button", { name: "Approve and publish", exact: true })
     .click();
+  await expect(staff.locator(".staff-live").getByRole("status")).toHaveText(
+    "Approved and published. Clients can now see this listing.",
+  );
   await expect(
-    staff.getByText("Verification passed.", { exact: true }),
+    staff.getByRole("link", { name: "View live listing", exact: true }),
   ).toBeVisible();
-  await staff
-    .getByLabel("Approval date and time (WAT)", { exact: true })
-    .fill(new Date(Date.now() - 120000 + 3600000).toISOString().slice(0, 16));
-  await staff
-    .getByLabel(
-      "The landlord approved the current advertised price and description.",
-      { exact: true },
-    )
-    .check();
-  await staff
-    .getByRole("button", { name: "Record landlord approval", exact: true })
-    .click();
-  await expect(
-    staff.getByText("Landlord approval recorded.", { exact: true }),
-  ).toBeVisible();
-  await transition(staff, "approve");
-  await transition(staff, "publish");
   record = (
     await (
       await staff.request.get(`/api/v1/admin/properties/${draft.id}`)

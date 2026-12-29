@@ -205,6 +205,17 @@ def test_hold_release_prevents_publication_and_withdraws_media(client, db, setup
 
     db.refresh(setup)
     assert any("hold" in x for x in blockers(db, setup))
+    refused = client.post(
+        f"/api/v1/admin/properties/{setup.id}/quick-publish",
+        headers=csrf(client),
+        json={
+            "checks_confirmed": True,
+            "landlord_approved": True,
+            "approval_method": "phone",
+            "version": setup.row_version,
+        },
+    )
+    assert refused.status_code == 409 and "hold" in refused.json()["error"]["message"]
     r = change(
         client,
         id,

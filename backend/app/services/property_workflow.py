@@ -34,6 +34,8 @@ TRANSITIONS = {
     ),
     "reopen": ({"archived", "rejected"}, "in_review"),
 }
+QUICK_PUBLISH_FROM = {"submitted", "changes_requested", "in_review", "approved", "unpublished"}
+QUICK_PUBLISH_SCOPE = "Identity, ownership or authority documents, location, price and features checked by Kof'a staff."
 REASONS = {"request_changes", "unpublish", "reject", "reopen"}
 
 
@@ -55,24 +57,32 @@ def valid_checks(checks):
     )
 
 
-def blockers(db, prop):
+def holds(db, prop):
+    """Safety stops that no publishing route may bypass."""
     result = []
     if owner_blocked(db, prop.landlord_id):
         result.append("A blocked landlord cannot publish listings.")
     if active_hold(db, prop.id):
         result.append("Release the complaint precautionary hold before publication.")
+    return result
+
+
+def verification_problem(db, prop):
     verification = repo.current_verification(db, prop.id)
     if verification is None or verification.status != "passed" or verification.verified_at is None:
-        result.append("Complete a passing verification.")
-    elif not valid_checks(repo.checks(db, verification.id)):
-        result.append("Complete all required verification checks without failures.")
-    else:
-        evidence = repo.evidence_ids(db, prop.id)
-        if any(
-            c.evidence_document_id and c.evidence_document_id not in evidence
-            for c in repo.checks(db, verification.id)
-        ):
-            result.append("Verification evidence must belong to this property.")
+        return "Complete a passing verification."
+    if not valid_checks(repo.checks(db, verification.id)):
+        return "Complete all required verification checks without failures."
+    evidence = repo.evidence_ids(db, prop.id)
+    if any(
+        c.evidence_document_id and c.evidence_document_id not in evidence
+        for c in repo.checks(db, verification.id)
+    ):
+        return "Verification evidence must belong to this property."
+    return None
+
+
+def approval_problem(db, prop):
     approval = repo.current_approval(db, prop.id)
     if (
         approval is None
@@ -81,8 +91,13 @@ def blockers(db, prop):
         or approval.approved_price_period != prop.price_period
         or approval.approved_at > moment()
     ):
-        result.append("Record landlord approval of the current price and description.")
-    return result
+        return "Record landlord approval of the current price and description."
+    return None
+
+
+def blockers(db, prop):
+    problems = [verification_problem(db, prop), approval_problem(db, prop)]
+    return holds(db, prop) + [problem for problem in problems if problem]
 
 
 def capabilities(db, prop, role):
@@ -104,7 +119,15 @@ def capabilities(db, prop, role):
         current = repo.current_verification(db, prop.id)
         if current is not None and current.status == "in_progress":
             workflows.append("complete_verification")
-    return dict(allowed_actions=actions, allowed_workflows=workflows, publication_blockers=missing)
+    stopped = holds(db, prop)
+    if prop.status in QUICK_PUBLISH_FROM and not stopped:
+        workflows.append("quick_publish")
+    return dict(
+        allowed_actions=actions,
+        allowed_workflows=workflows,
+        publication_blockers=missing,
+        publication_holds=stopped,
+    )
 
 
 def save_verification(db, actor_id, property_id, data):
@@ -241,5 +264,86 @@ def transition(db, actor_id, property_id, data):
         actor,
         "property." + data.action,
         {"from_status": previous, "to_status": target, "reason": data.reason},
+    )
+    return mutation(prop)
+
+
+def quick_publish(db, actor_id, property_id, data):
+    """Record the staff member's checks and landlord approval, then publish, all or nothing."""
+    actor, prop = locked(db, actor_id, property_id, data.version)
+    if prop.status not in QUICK_PUBLISH_FROM:
+        raise conflict("This listing cannot be published from its current status.")
+    stopped = holds(db, prop)
+    if stopped:
+        raise conflict(" ".join(stopped))
+    confirmed_at = moment()
+    # Keep records that are still valid; replace only what is missing or out of date.
+    if verification_problem(db, prop):
+        current = repo.current_verification(db, prop.id)
+        if current:
+            current.is_current = False
+            db.flush()
+        verification = PropertyVerification(
+            property_id=prop.id,
+            method="desk_review",
+            scope_summary=QUICK_PUBLISH_SCOPE,
+            verified_by=actor.id,
+            verified_at=confirmed_at,
+            status="passed",
+            is_current=True,
+        )
+        db.add(verification)
+        db.flush()
+        db.add_all(
+            [
+                VerificationCheck(verification_id=verification.id, code=code, result="pass")
+                for code in sorted(REQUIRED)
+            ]
+        )
+    if approval_problem(db, prop):
+        previous_approval = repo.current_approval(db, prop.id)
+        if previous_approval:
+            previous_approval.superseded_at = confirmed_at
+            db.flush()
+        db.add(
+            LandlordApproval(
+                property_id=prop.id,
+                approved_price_amount=prop.price_amount,
+                approved_price_period=prop.price_period,
+                description_approved=True,
+                method=data.approval_method,
+                recorded_by=actor.id,
+                approved_at=confirmed_at,
+            )
+        )
+    db.flush()
+    remaining = blockers(db, prop)
+    if remaining:
+        db.rollback()
+        raise conflict(" ".join(remaining))
+    previous = prop.status
+    prop.status = "published"
+    prop.published_at = confirmed_at
+    prop.verified_at = repo.current_verification(db, prop.id).verified_at
+    db.add(
+        PropertyStatusHistory(
+            property_id=prop.id,
+            from_status=previous,
+            to_status="published",
+            actor_user_id=actor.id,
+        )
+    )
+    record(
+        db,
+        prop,
+        actor,
+        "property.quick_published",
+        {
+            "from_status": previous,
+            "to_status": "published",
+            "checks_confirmed": True,
+            "landlord_approved": True,
+            "approval_method": data.approval_method,
+        },
     )
     return mutation(prop)

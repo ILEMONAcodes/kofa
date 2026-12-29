@@ -1,7 +1,7 @@
 import { parseMoneyInput } from "@/lib/formatters/money";
 import type { Taxonomy } from "@/types/filters";
 import type { CurrentPolicies } from "@/types/auth";
-import { displayValue, type Draft } from "./model";
+import { defaultPaymentTerms, displayValue, listingTitle, type Draft } from "./model";
 export class SubmissionInputError extends Error {}
 export function submissionArea(d: Draft, t: Taxonomy) {
   return t.areas.find(a =>
@@ -10,8 +10,13 @@ export function submissionArea(d: Draft, t: Taxonomy) {
     a.city.toLowerCase() === displayValue(d, "city").trim().toLowerCase());
 }
 
-export function updateLocation(d: Draft, key: string, value: string): Draft {
+export function updateDraft(d: Draft, key: string, value: string): Draft {
   if (d[key] === value) return d;
+  // Payment terms sit in the collapsed section, so a stale value could go unnoticed.
+  if (key === "listing_type" || key === "period") {
+    const next = { ...d, [key]: value };
+    return { ...next, payment_terms: defaultPaymentTerms(next), payment_termsOther: "" };
+  }
   return { ...d, [key]: value,
     ...(key === "state" ? { city: "", area: "", cityOther: "", areaOther: "" } : {}),
     ...(key === "city" ? { area: "", areaOther: "" } : {}),
@@ -94,7 +99,7 @@ export function submissionPayload(
       relationship,
     },
     property: {
-      title: d.title.trim(),
+      title: listingTitle(d),
       description: d.description.trim(),
       listing_type: listingType,
       property_type: choose("property_type", t.property_types, "property type"),

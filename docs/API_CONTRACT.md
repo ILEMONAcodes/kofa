@@ -1,6 +1,6 @@
 # API Contract
 
-**Contract version:** `0.21.0` · **Status:** Auth/property/inquiry/appointment/complaint sections integrated locally; remaining modules Draft · **Joint ownership**
+**Contract version:** `0.22.0` · **Status:** Auth/property/inquiry/appointment/complaint sections integrated locally; remaining modules Draft · **Joint ownership**
 
 Neither developer may change this file alone. See §1.
 
@@ -351,6 +351,7 @@ Media URLs expose media IDs only, never evidence IDs or storage keys. The unauth
 | PUT | `/admin/properties/{id}/verification` | `{ method, checks: [{ code, result, note?, evidence_document_id? }], scope_summary }` — saves a working record | `200` |
 | POST | `/admin/properties/{id}/verification/complete` | `{ outcome: "passed"\|"failed" }` — `passed` requires `identity`, `ownership_docs`, `location`, `price`, `features` all `pass` (or `na` with a note) | `200` |
 | POST | `/admin/properties/{id}/landlord-approval` | `{ approved_price: Money+period, description_approved: true, method, note?, approved_at }` — supersedes the previous approval | `201` |
+| POST | `/admin/properties/{id}/quick-publish` | `{ checks_confirmed: true, landlord_approved: true, approval_method: "phone"\|"whatsapp"\|"email"\|"in_person", version }` — one-step approve and publish (0.22.0, see below) | `200`, `409 INVALID_STATE_TRANSITION`, `409 VERSION_CONFLICT` |
 | PATCH | `/admin/properties/{id}/availability` | `{ availability_status, confirmed_at? }` (defaults to now) | `200` |
 | POST | `/admin/properties/{id}/media` | multipart as §4.4 (staff-uploaded) | `201` |
 | PATCH | `/admin/properties/{id}/media/{media_id}` | `{ alt?, position?, is_cover? }` | `200` |
@@ -375,7 +376,9 @@ Landlord directory supports q over name/phone/email and page/page_size; detail i
 
 **BE-4.6 / CR-PROPERTY-WORKFLOW-001:** transition, verification save/completion and landlord-approval endpoints are Integrated locally with the protected staff frontend (deployment and PR review pending). These return the existing mutation envelope `{data:{id,status,version,approval_invalidated,assigned_staff_id,availability_status,last_availability_confirmed_at}}`; landlord approval returns 201. Transition requires version; verification/complete/approval accept optional positive integer version for compatibility, and connected frontend always supplies it. All require active staff/admin, CSRF/Origin, strict bodies/query names and the existing 64 KiB JSON cap. Property row locks serialize every workflow write with detail/media edits.
 
-Private detail additionally returns `allowed_actions[]` (legal transitions for current status/role, excluding approve/publish when publication blockers exist), `allowed_workflows[]` (`save_verification`, `complete_verification`, `record_landlord_approval`) and human-readable `publication_blockers[]`. Clients display these, never infer permissions. Reason-required actions remain listed; the confirmation form collects the reason. Only admins are offered reopen; server independently returns 403 for staff attempts.
+**CR-PROPERTY-WORKFLOW-002 (0.22.0, additive):** `quick-publish` works from `submitted`, `in_review`, `changes_requested`, `approved` and `unpublished`. In one transaction it records a passed desk review of the five required checks and the landlord's approval of the current price and description, both attributed to the signed-in staff member, then publishes. Records that are still valid are kept; missing, failed or outdated ones are superseded, never deleted. Every publication guard is re-evaluated before commit, so a blocked landlord contact or an active complaint hold returns `409` and nothing is saved. One status-history row and one `property.quick_published` audit entry are written. The step-by-step endpoints are unchanged.
+
+Private detail additionally returns `allowed_actions[]` (legal transitions for current status/role, excluding approve/publish when publication blockers exist), `allowed_workflows[]` (`save_verification`, `complete_verification`, `record_landlord_approval`) and human-readable `publication_blockers[]`. Since 0.22.0 it also returns `publication_holds[]` (only the safety stops: blocked landlord contact, active complaint hold) and may include `quick_publish` in `allowed_workflows[]`. Clients display these, never infer permissions. Reason-required actions remain listed; the confirmation form collects the reason. Only admins are offered reopen; server independently returns 403 for staff attempts.
 
 Verification saves are allowed in_review; each save creates a new current in_progress snapshot and preserves prior checklist records. `method` is desk_review/physical_inspection/both; nonblank scope_summary max 2000. Up to six unique check codes: identity/ownership_docs/location/price/features/availability. Result pass/fail/na; NA needs a nonblank note; notes max 2000. Evidence IDs must refer to this property's documents. Completing requires a current in_progress record. Passing requires the first five codes, no failed check (including optional availability), and notes for NA. Failure may record an incomplete review. Completion stores server actor/time; a later revision needs another save. Verification scope confirms checks only and never guarantees legal title.
 
@@ -692,7 +695,7 @@ The backend exports `backend/openapi.json` (BE-2.4). Its method + path set must 
 | GET /admin/properties, GET /admin/properties/{id}, PATCH /admin/properties/{id}, POST …/assign, PATCH …/availability, POST/PATCH/DELETE …/media | Integrated (BE-4.5 / FE-4.14 local real-stack evidence) |
 | GET /admin/property-options | Integrated (FE-4.14) |
 | GET /admin/properties/{id}/files/{file_id} (protected local-development delivery) | Implemented (BE-4.5) |
-| POST /admin/properties/{id}/transitions, PUT …/verification, POST …/verification/complete, POST …/landlord-approval | Draft (BE-4.6) |
+| POST /admin/properties/{id}/transitions, PUT …/verification, POST …/verification/complete, POST …/landlord-approval, POST …/quick-publish | Draft (BE-4.6; quick-publish 0.22.0 connected locally) |
 | GET /admin/landlords, GET /admin/landlords/{id} | Integrated (FE-4.14) |
 | POST /reports, POST /reports/{id}/files, POST/GET /complaints, GET /complaints/{id}, GET /admin/complaints, GET /admin/complaints/{id}, POST …/assign, POST …/transitions, PUT …/investigation | Integrated locally (CR-COMPLAINT-001; deployment/peer review pending) |
 | POST/GET /inquiries, GET /inquiries/{id}, GET/POST /inquiries/{id}/messages, POST /inquiries/{id}/read; /admin/inquiries assignment/transitions/qualification/messages/notes; GET/PATCH /admin/clients | Integrated locally (J-5.10; see §4.7A and LIVE_INQUIRIES.md) |
@@ -743,6 +746,7 @@ The backend exports `backend/openapi.json` (BE-2.4). Its method + path set must 
 |---|---|---|---|
 | 0.1.0 | 2026-10-23 | Initial draft from PRD v0.1 | pending (J-1.3) |
 | 0.20.1 | 2026-11-19 | Owner-approved100,000 daily testing allowance; private fixed-category/status diagnostics, public DTOs unchanged | Backend |
+| 0.22.0 | 2026-12-29 | CR-PROPERTY-WORKFLOW-002 (additive): `POST /admin/properties/{id}/quick-publish`, `publication_holds[]` and the `quick_publish` workflow | Developer in charge, both roles; peer review pending |
 | 0.21.0 | 2026-12-28 | CR-LANDLORD-002 (additive): optional `Idempotency-Key` on landlord file uploads makes retries safe; submission limit moves from 5/day per IP to 30/day per contact phone with a 300/day per IP backstop | Developer in charge, both roles; peer review pending |
 | 0.20.4 | 2026-11-20 | Expand idempotent Abuja reference options; submission validates supported locations early and supports configuration reload; policy and approval guards unchanged | Joint |
 | 0.20.3 | 2026-11-19 | Configurable assistant token/chat limits, conservative defaults; per-attempt atomic fallback reservations replace upfront multiplier; no usage reset | Backend |

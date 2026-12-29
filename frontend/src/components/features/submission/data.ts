@@ -1,4 +1,5 @@
 import { apiRequest } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/error";
 import { ensureCsrf } from "@/lib/auth/client";
 import type { CurrentPolicies } from "@/types/auth";
 import type { Taxonomy } from "@/types/filters";
@@ -49,6 +50,7 @@ export async function uploadFile(
   draft: DraftReceipt,
   file: File,
   kind: FileKind,
+  uploadId: string,
 ) {
   await ensureCsrf();
   const body = new FormData();
@@ -58,10 +60,46 @@ export async function uploadFile(
     await apiRequest<UploadReceipt>(`/landlord-submissions/${draft.id}/files`, {
       method: "POST",
       body,
-      headers: { "X-Upload-Token": draft.upload_token },
+      headers: {
+        "X-Upload-Token": draft.upload_token,
+        "Idempotency-Key": uploadId,
+      },
       timeoutMs: 120000,
     })
   ).data;
+}
+// The request may or may not have reached the server.
+export const unconfirmed = (issue: unknown) =>
+  issue instanceof ApiError &&
+  (issue.status === 0 ||
+    issue.status >= 500 ||
+    issue.code === "UPSTREAM_ERROR");
+export const retryDelays = [2000, 5000];
+// Safe to repeat: the server stores one file per upload ID.
+export async function uploadWithRetry(
+  draft: DraftReceipt,
+  file: File,
+  kind: FileKind,
+  uploadId: string,
+  onRetry: () => void,
+): Promise<UploadReceipt> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await uploadFile(draft, file, kind, uploadId);
+    } catch (issue) {
+      if (!unconfirmed(issue) || attempt >= retryDelays.length) throw issue;
+      onRetry();
+      await new Promise((done) => setTimeout(done, retryDelays[attempt]));
+    }
+  }
+}
+// The file ID is the upload ID, so an upload that was never confirmed can be removed too.
+export async function removeUnconfirmedFile(draft: DraftReceipt, id: string) {
+  try {
+    await removeFile(draft, id);
+  } catch (issue) {
+    if (!(issue instanceof ApiError && issue.status === 404)) throw issue;
+  }
 }
 export async function removeFile(draft: DraftReceipt, id: string) {
   await ensureCsrf();
