@@ -24,7 +24,7 @@ from app.models.property import (
     StorageDeletion,
 )
 from app.seeds.taxonomy import seed_taxonomy
-from app.services.media import issue_upload_token
+from app.services.media import add_file, issue_upload_token
 from app.services.rate_limit import consume
 from app.services.storage import LocalStorage
 from app.services.submission import drain_deletions, submit
@@ -93,10 +93,10 @@ def pdf():
     return buffer.getvalue()
 
 
-def upload(client, draft, kind="photo", content=None):
+def upload(client, draft, kind="photo", content=None, key=None):
     return client.post(
         f"/api/v1/landlord-submissions/{draft['id']}/files",
-        headers=headers(client, draft["upload_token"]),
+        headers=headers(client, draft["upload_token"]) | ({"Idempotency-Key": key} if key else {}),
         data={"kind": kind},
         files={
             "file": (
@@ -246,10 +246,75 @@ def test_csrf_origin_and_draft_rate_limit(client, setup_submission):
         client.post("/api/v1/landlord-submissions", json=setup_submission, headers=bad).status_code
         == 403
     )
-    for _ in range(5):
+    for _ in range(30):
         assert create(client, setup_submission).status_code == 201
+    # The same number written differently shares one allowance.
+    setup_submission["landlord"]["phone"] = "+234 801 234 5678"
     response = create(client, setup_submission)
     assert response.status_code == 429 and int(response.headers["Retry-After"]) > 0
+    # Another agent behind the same address is unaffected.
+    setup_submission["landlord"]["phone"] = "+2348099999999"
+    assert create(client, setup_submission).status_code == 201
+
+
+def test_address_backstop_still_limits_changing_phones(client, db, settings, setup_submission):
+    for _ in range(300):
+        consume(db, settings, "landlord-submission-ip", "127.0.0.1", 300, 86400)
+    assert create(client, setup_submission).status_code == 429
+
+
+def test_retried_upload_is_stored_once(client, db, setup_submission):
+    draft = create(client, setup_submission).json()["data"]
+    other = create(client, setup_submission).json()["data"]
+    key = str(uuid.uuid4())
+    first = upload(client, draft, key=key)
+    again = upload(client, draft, key=key)
+    assert first.status_code == again.status_code == 201
+    assert first.json() == again.json() and first.json()["data"]["file_id"] == key
+    assert db.scalar(select(func.count()).select_from(PropertyMedia)) == 1
+    assert upload(client, draft, "ownership_proof", pdf(), key=key).status_code == 409
+    assert upload(client, other, key=key).status_code == 409
+    assert upload(client, draft, key="not-a-uuid").status_code == 422
+    proof = str(uuid.uuid4())
+    for _ in range(2):
+        assert upload(client, draft, "ownership_proof", pdf(), key=proof).status_code == 201
+    assert db.scalar(select(func.count()).select_from(PropertyDocument)) == 1
+    for _ in range(4):
+        assert upload(client, draft).status_code == 201
+    url = f"/api/v1/landlord-submissions/{draft['id']}/submit"
+    assert client.post(url, headers=headers(client, draft["upload_token"])).status_code == 200
+    # A late repeat after submission returns the receipt; a new file is still refused.
+    assert upload(client, draft, key=key).json() == first.json()
+    assert upload(client, draft, key=str(uuid.uuid4())).status_code == 409
+
+
+def test_overlapping_retry_waits_for_the_first_attempt(db, engine, settings, tmp_path):
+    prop = property_record(db)
+    db.commit()
+    property_id, file_id = prop.id, uuid.uuid4()
+    token, _ = issue_upload_token(settings, property_id)
+    factory, root = session_factory(engine), tmp_path / "overlap"
+    storage = LocalStorage(root, "private-file-test-secret-at-least-32-characters")
+
+    def send(_):
+        with factory() as session:
+            return add_file(
+                session,
+                settings,
+                storage,
+                property_id,
+                io.BytesIO(photo()),
+                "photo",
+                "room.jpg",
+                "image/jpeg",
+                upload_token=token,
+                requested_id=file_id,
+            ).id
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        assert set(pool.map(send, range(4))) == {file_id}
+    assert db.scalar(select(func.count()).select_from(PropertyMedia)) == 1
+    assert len([p for p in root.rglob("*") if p.is_file()]) == 2  # Photo and thumbnail.
 
 
 def test_wrong_tokens_cross_property_delete_and_missing_header(client, setup_submission):

@@ -1,12 +1,14 @@
 # Progress
 
-**Last updated:** 2026-11-11 · **Current phase:** 6F (availability maintenance) · **PRD:** v0.2 · **Contract version:** 0.14.0 (staff availability maintenance and existing operational dashboard integrated locally)
+**Last updated:** 2026-11-11 · **Current phase:** 6F (availability maintenance) · **PRD:** v0.2 · **Contract version:** 0.21.0 (staff availability maintenance and existing operational dashboard integrated locally)
 
 Rules: each developer updates only the rows they own; joint rows are updated by whoever completes the task and confirmed by the other. Test results are the **actual** output summary, never assumed. See `docs/IMPLEMENTATION_PLAN.md` for files and test requirements per task.
 
 **Status values:** Not started · Ready · In progress · In review · Blocked · Done · In use (approval optional) · Deferred
 
 ## Current focus
+
+- **2026-12-28 BE-4.4 safe upload retries and submission limit — In review:** landlord file uploads accept an optional `Idempotency-Key`, so a repeated upload is stored once. The limit is now 30 new listings a day per contact phone with a 300 per IP backstop. Contract 0.21.0, no migration; the existing form keeps working. 723 backend tests, ruff and mypy passed on a temporary local PostgreSQL 18.4. Deploy before the FE-4.10 form that uses it. Follow-up: other per-IP limits, including login and registration, may be shared by all visitors behind the hosting proxy. Branch `be/BE-4.4-upload-retries`.
 
 - **2026-12-08 FE-4.13 motion follow-up — In review:** added directional entrances, one-time staggered card reveals, and hover and focus feedback to the homepage, property browsing, and public forms. Reduced-motion preferences are respected. Build, lint, typecheck, mock audit, 168 unit tests, and eight focused browser and Lighthouse checks passed. The local desktop Lighthouse run scored 89 with 1.11 s LCP and zero layout shift. Branch `fe/FE-4.13-desktop-editorial`. [Motion guidance](UI_DESIGN_SYSTEM.md#24-page-entrances--2026-12-08).
 

@@ -34,3 +34,7 @@ def file_counts(db: Session, property_id: uuid.UUID) -> tuple[int, int, int]:
         or 0
     )
     return media.get("photo", 0), media.get("video", 0), docs
+
+
+def uploaded_file(db: Session, file_id: uuid.UUID) -> PropertyMedia | PropertyDocument | None:
+    return db.get(PropertyMedia, file_id) or db.get(PropertyDocument, file_id)

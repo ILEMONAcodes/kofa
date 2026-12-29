@@ -10,6 +10,8 @@ import pytest
 from botocore.stub import ANY, Stubber
 from PIL import Image
 from pypdf import PdfWriter
+from pypdf.errors import LimitReachedError
+from pypdf.generic import ArrayObject, DictionaryObject, NameObject, TextStringObject
 
 from app.core.errors import AppError
 from app.models.property import PropertyDocument, PropertyMedia
@@ -95,14 +97,38 @@ def test_pdf_and_private_document_images():
         assert not clean.getexif()
 
 
-def test_pdf_active_content_rejected():
+@pytest.mark.parametrize("location", ["open_action", "named_script"])
+def test_pdf_active_content_rejected(location):
     writer = PdfWriter()
     writer.add_blank_page(width=100, height=100)
-    writer.add_js("app.alert('test')")
+    script = DictionaryObject(
+        {
+            NameObject("/S"): NameObject("/JavaScript"),
+            NameObject("/JS"): TextStringObject("app.alert('test')"),
+        }
+    )
+    if location == "open_action":
+        writer.root_object[NameObject("/OpenAction")] = script
+    else:
+        names = DictionaryObject(
+            {NameObject("/Names"): ArrayObject([TextStringObject("test"), script])}
+        )
+        writer.root_object[NameObject("/Names")] = DictionaryObject(
+            {NameObject("/JavaScript"): names}
+        )
     output = io.BytesIO()
     writer.write(output)
     with pytest.raises(AppError) as error:
         validate_file(io.BytesIO(output.getvalue()), "ownership_proof", "test.pdf")
+    assert error.value.status == 415
+
+
+def test_pdf_resource_limit_is_a_rejection_not_a_server_error(monkeypatch):
+    monkeypatch.setattr(
+        "app.services.media_validation.PdfReader", Mock(side_effect=LimitReachedError("limit"))
+    )
+    with pytest.raises(AppError) as error:
+        validate_file(io.BytesIO(pdf_bytes()), "ownership_proof", "test.pdf")
     assert error.value.status == 415
 
 

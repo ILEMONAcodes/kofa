@@ -1,6 +1,6 @@
 # API Contract
 
-**Contract version:** `0.20.4` · **Status:** Auth/property/inquiry/appointment/complaint sections integrated locally; remaining modules Draft · **Joint ownership**
+**Contract version:** `0.21.0` · **Status:** Auth/property/inquiry/appointment/complaint sections integrated locally; remaining modules Draft · **Joint ownership**
 
 Neither developer may change this file alone. See §1.
 
@@ -270,7 +270,7 @@ Flow: create draft → upload files → submit. A property row exists from the d
 
 Field limits: `title` 5–120; `description` 20–5000; `bedrooms` 0–20; `bathrooms` 0–20; `price.amount` ≥ 100000 (₦1,000); `extra_charges` ≤ 10 items.
 
-**Upload file:** `POST /landlord-submissions/{id}/files` — header `X-Upload-Token`, multipart fields `file`, `kind` (`photo`, `video`, `ownership_proof`, `authorization_letter`, `id_document`, `other`), optional `caption`. `201 { data: { file_id, kind, size_bytes, status: "uploaded" } }`.
+**Upload file:** `POST /landlord-submissions/{id}/files` — header `X-Upload-Token`, multipart fields `file`, `kind` (`photo`, `video`, `ownership_proof`, `authorization_letter`, `id_document`, `other`), optional `caption`. `201 { data: { file_id, kind, size_bytes, status: "uploaded" } }`. Optional header `Idempotency-Key` (UUID, since 0.21.0) becomes the `file_id`: repeating the same key and kind on the same submission returns the original receipt and stores nothing new, even after submission. Using the key for another submission or kind returns `409 CONFLICT`. After an unconfirmed attempt, clients may repeat the upload, or `DELETE` that file ID and treat `404` as already absent.
 **Delete file:** `DELETE /landlord-submissions/{id}/files/{file_id}` (same token) → `204`.
 Limits (OQ-13 defaults): photos JPEG/PNG/WebP ≤ 10 MB each (max 20); video MP4/WebM ≤ 100 MB (max 1); documents PDF/JPEG/PNG ≤ 10 MB each (max 10).
 
@@ -660,7 +660,7 @@ Field-level privacy matrix (BR-03, BR-11):
 | `POST /auth/login` | 10 / 15 min per IP + 5 / 15 min per account |
 | `POST /auth/register` | 5 / hour per IP |
 | `POST /auth/password-reset/request` | 5 / hour per IP and per email |
-| `POST /landlord-submissions` and file uploads | 5 submissions / day per IP; 60 uploads / hour per token |
+| `POST /landlord-submissions` and file uploads | 30 submissions / day per normalized contact phone, with a 300 / day per IP backstop; 60 uploads / hour per token |
 | `POST /reports` | 10 / day per IP and 3 / day per IP per property |
 | `POST /complaints` | 5 / day per user |
 | `POST /reports/{id}/files`, complaint files | 10 / hour per token; max 3 files per case |
@@ -743,6 +743,7 @@ The backend exports `backend/openapi.json` (BE-2.4). Its method + path set must 
 |---|---|---|---|
 | 0.1.0 | 2026-10-23 | Initial draft from PRD v0.1 | pending (J-1.3) |
 | 0.20.1 | 2026-11-19 | Owner-approved100,000 daily testing allowance; private fixed-category/status diagnostics, public DTOs unchanged | Backend |
+| 0.21.0 | 2026-12-28 | CR-LANDLORD-002 (additive): optional `Idempotency-Key` on landlord file uploads makes retries safe; submission limit moves from 5/day per IP to 30/day per contact phone with a 300/day per IP backstop | Developer in charge, both roles; peer review pending |
 | 0.20.4 | 2026-11-20 | Expand idempotent Abuja reference options; submission validates supported locations early and supports configuration reload; policy and approval guards unchanged | Joint |
 | 0.20.3 | 2026-11-19 | Configurable assistant token/chat limits, conservative defaults; per-attempt atomic fallback reservations replace upfront multiplier; no usage reset | Backend |
 | 0.20.2 | 2026-11-19 | Owner-requested OpenRouter free-only bounded model failover; reserve all configured attempts, daily requests count user turns; public DTOs unchanged | Backend |

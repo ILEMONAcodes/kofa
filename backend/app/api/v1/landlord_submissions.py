@@ -47,7 +47,10 @@ def create(
 ):
     settings = request.app.state.settings
     ip = client_ip(request)
-    consume(db, settings, "landlord-submission-ip", ip or "unknown", 5, 86400)
+    # Behind the hosting proxies many agents can share one address, so the everyday
+    # limit follows the normalized contact phone; the address limit is a backstop.
+    consume(db, settings, "landlord-submission-ip", ip or "unknown", 300, 86400)
+    consume(db, settings, "landlord-submission-phone", data.landlord.phone, 30, 86400)
     submission.check_captcha(settings, request.app.state.captcha_verifier, captcha, ip)
     return {"data": submission.create_draft(db, settings, data, ip)}
 
@@ -87,7 +90,11 @@ def create(
     },
 )
 async def upload(
-    id: UUID, request: Request, x_upload_token: UploadToken, db: Session = Depends(get_db)
+    id: UUID,
+    request: Request,
+    x_upload_token: UploadToken,
+    db: Session = Depends(get_db),
+    idempotency_key: Annotated[UUID | None, Header(alias="Idempotency-Key")] = None,
 ):
     settings = request.app.state.settings
     media.check_upload_token(settings, id, x_upload_token)
@@ -108,6 +115,7 @@ async def upload(
             file.content_type,
             upload_token=x_upload_token,
             caption=caption,
+            requested_id=idempotency_key,
         )
     return {
         "data": {
