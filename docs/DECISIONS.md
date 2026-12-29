@@ -115,6 +115,8 @@ Format of an entry: Context → Decision → Consequences → Alternatives consi
 
 ## Working assumptions (AI and developers append here)
 
+- 2026-12-29 — Dependency audit: the developer in charge approved one exception, GHSA-rr9w-vmjp-9cg9 (Pillow ImageMath, medium, no fixed release). The application does not use ImageMath. Remove it when Pillow ships a fix; all other advisories still fail CI.
+
 - 2026-12-28 — BE-4.4 upload retries and limit: the developer in charge asked for both to be fixed. Assumes 30 new listings a day per contact phone is enough for a busy agent, and 300 per IP is an adequate abuse backstop while the client address may be a shared proxy. Contract 0.21.0.
 
 - 2026-12-28 — FE-4.10 shorter listing form: the developer in charge, working both roles, approved a three-screen form and saving typed details on the agent's device. This overrides the earlier FE-4.10 rule against storing contact details in the browser. Local storage holds typed text only, for seven days, with a visible clear action; upload tokens, files and consent are never stored. The five-photo and one-document minimums (OQ-13 limits) are unchanged.
