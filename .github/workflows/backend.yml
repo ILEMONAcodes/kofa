@@ -82,7 +82,10 @@ jobs:
         run: |
           python -m venv /tmp/kofa-audit
           /tmp/kofa-audit/bin/python -m pip install --upgrade pip pip-audit
-          /tmp/kofa-audit/bin/pip-audit -r requirements.lock --strict --no-deps --disable-pip
+          # GHSA-rr9w-vmjp-9cg9: Pillow ImageMath crash, no fixed release as of 2026-12-29.
+          # Kof'a does not use ImageMath. Remove this exception once Pillow ships a fix.
+          /tmp/kofa-audit/bin/pip-audit -r requirements.lock --strict --no-deps --disable-pip \
+            --ignore-vuln GHSA-rr9w-vmjp-9cg9
       - name: Preserve test results
         if: always()
         uses: actions/upload-artifact@v4

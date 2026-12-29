@@ -11,7 +11,7 @@ from typing import BinaryIO
 
 from PIL import Image, ImageOps, UnidentifiedImageError
 from pypdf import PdfReader
-from pypdf.errors import PdfReadError
+from pypdf.errors import PyPdfError
 from pypdf.generic import DictionaryObject
 
 from app.core.errors import AppError, invalid
@@ -128,7 +128,7 @@ def validate_pdf(data: bytes, filename: str) -> ValidatedFile:
             and any(key in names for key in ("/JavaScript", "/EmbeddedFiles"))
         ):
             raise unsupported()
-    except (PdfReadError, ValueError, TypeError, KeyError, RecursionError) as exc:
+    except (PyPdfError, ValueError, TypeError, KeyError, RecursionError) as exc:
         raise unsupported() from exc
     return ValidatedFile(data, "application/pdf", "pdf", filename)
 
