@@ -14,6 +14,7 @@ import { Modal } from "@/components/common/modal";
 import { BrandLoading } from "@/components/common/brand-loading";
 import { useStaffResource, staffWrite } from "./data";
 import { WorkflowPanel } from "./workflow";
+import { QuickPublish } from "./quick-publish";
 import {
   words,
   staffLink,
@@ -296,10 +297,27 @@ function OwnerCard({ owner }: { owner: StaffLandlord }) {
     </Panel>
   );
 }
-function PropertyRecord({ record }: { record: StaffDetail }) {
+function PropertyRecord({
+  record,
+  publish,
+  more,
+  refresh,
+}: {
+  record: StaffDetail;
+  publish: ReactNode;
+  more: ReactNode;
+  refresh: () => void;
+}) {
+  const others = record.media.filter((item) => !item.is_cover);
+  const canPublish = record.allowed_workflows?.includes("quick_publish");
   return (
     <>
       <div className="live-staff-actions">
+        {canPublish && (
+          <a className={buttonStyles()} href="#staff-publish">
+            Go to publish
+          </a>
+        )}
         {[
           ["Edit listing", "edit-property"],
           ["Assign reviewer", "assign-review"],
@@ -309,7 +327,9 @@ function PropertyRecord({ record }: { record: StaffDetail }) {
           <Link
             key={view}
             className={buttonStyles(
-              view === "edit-property" ? "primary" : "secondary",
+              view === "edit-property" && !canPublish
+                ? "primary"
+                : "secondary",
             )}
             href={staffLink(view, record.id)}
           >
@@ -325,6 +345,35 @@ function PropertyRecord({ record }: { record: StaffDetail }) {
               src={record.cover_image.url}
               alt={record.cover_image.alt ?? record.title}
             />
+          )}
+          {!!others.length && (
+            <div className="live-staff-photos">
+              {others.map((item, i) =>
+                item.kind === "photo" ? (
+                  <a
+                    key={item.id}
+                    href={item.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <img
+                      src={item.thumb_url ?? item.url}
+                      alt={item.alt ?? `Property photo ${i + 2}`}
+                      loading="lazy"
+                    />
+                  </a>
+                ) : (
+                  <a
+                    key={item.id}
+                    href={item.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Open video
+                  </a>
+                ),
+              )}
+            </div>
           )}
           <h2>
             {priceText(record.price.amount)}
@@ -366,6 +415,42 @@ function PropertyRecord({ record }: { record: StaffDetail }) {
             Open landlord record
           </Link>
           <Panel>
+            <h2>Private documents</h2>
+            {record.documents.length ? (
+              <>
+                <div className="live-staff-actions">
+                  {record.documents.map((doc) => (
+                    <a
+                      key={doc.id}
+                      className={buttonStyles("secondary")}
+                      href={doc.signed_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Open {words(doc.kind).toLowerCase()}
+                    </a>
+                  ))}
+                </div>
+                <p>
+                  Links expire{" "}
+                  {formatStaffDate(record.documents[0].expires_at, "time")}.
+                </p>
+                <Button variant="subtle" onClick={refresh}>
+                  Refresh document links
+                </Button>
+              </>
+            ) : (
+              <p>No documents were uploaded.</p>
+            )}
+          </Panel>
+          <div id="staff-publish" className="live-staff-target">
+            {publish}
+          </div>
+        </div>
+      </div>
+      {more}
+      <div className="live-staff-grid">
+          <Panel>
             <h2>Verification and approval</h2>
             <p>
               {record.is_verified
@@ -386,8 +471,6 @@ function PropertyRecord({ record }: { record: StaffDetail }) {
                 : "Current landlord approval is not recorded."}
             </p>
           </Panel>
-        </div>
-      </div>
       <Panel>
         <h2>Property history</h2>
         {record.status_history.length ? (
@@ -401,6 +484,7 @@ function PropertyRecord({ record }: { record: StaffDetail }) {
           <p>No status changes recorded.</p>
         )}
       </Panel>
+      </div>
     </>
   );
 }
@@ -1146,7 +1230,9 @@ function PropertyView({
   );
   const [busy, setBusy] = useState(false),
     [notice, setNotice] = useState(""),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    // Kept here because the panels below remount whenever the record reloads.
+    [showMore, setShowMore] = useState<boolean | null>(null);
   const act: Act = async (job) => {
     if (busy) return false;
     setBusy(true);
@@ -1168,6 +1254,8 @@ function PropertyView({
     return <LoadError error={resource.error} retry={resource.reload} />;
   const record = resource.data;
   if (!record) return null;
+  const moreOpen =
+    showMore ?? !record.allowed_workflows?.includes("quick_publish");
   return (
     <>
       <Link href="/staff/properties">Back to properties</Link>
@@ -1185,23 +1273,6 @@ function PropertyView({
       )}
       {view !== "property" && (
         <Link href={staffLink("property", id)}>Property details</Link>
-      )}
-      {![
-        "edit-property",
-        "assign-review",
-        "availability",
-        "media",
-        "evidence",
-        "remove-media",
-        "document",
-        "document-expired",
-      ].includes(view) && (
-        <WorkflowPanel
-          key={record.version}
-          record={record}
-          act={act}
-          busy={busy}
-        />
       )}
       {view === "edit-property" ? (
         <EditProperty record={record} options={options} act={act} busy={busy} />
@@ -1223,7 +1294,39 @@ function PropertyView({
           refresh={resource.reload}
         />
       ) : (
-        <PropertyRecord record={record} />
+        <PropertyRecord
+          record={record}
+          refresh={resource.reload}
+          publish={
+            <QuickPublish
+              key={record.version}
+              record={record}
+              act={act}
+              busy={busy}
+              reload={resource.reload}
+            />
+          }
+          more={
+            <>
+              <Button
+                variant="secondary"
+                aria-expanded={moreOpen}
+                aria-controls="staff-more-actions"
+                onClick={() => setShowMore(!moreOpen)}
+              >
+                {moreOpen ? "Hide other actions" : "Show other actions"}
+              </Button>
+              <div id="staff-more-actions" hidden={!moreOpen}>
+                <WorkflowPanel
+                  key={record.version}
+                  record={record}
+                  act={act}
+                  busy={busy}
+                />
+              </div>
+            </>
+          }
+        />
       )}
     </>
   );

@@ -244,60 +244,20 @@ test("anonymous landlord resumes partial uploads and submits; staff verifies/pub
       "completed.",
     );
   }
-  await transition(staff, "start_review");
-  await staff
-    .getByLabel("Verification scope", { exact: true })
-    .fill(
-      "Identity, ownership, location, price and property features checked.",
-    );
-  for (const code of [
-    "Identity",
-    "Ownership docs",
-    "Location",
-    "Price",
-    "Features",
-  ])
-    await staff
-      .getByLabel(`${code} result`, { exact: true })
-      .selectOption("pass");
-  await staff
-    .getByLabel("Ownership docs evidence", { exact: true })
-    .selectOption(record.documents[0].id);
-  await staff
-    .getByRole("button", { name: "Save verification checklist", exact: true })
-    .click();
   await expect(
-    staff.getByText(
-      "Verification checklist saved. Complete it when the review is finished.",
-      { exact: true },
-    ),
+    staff.getByRole("link", { name: "Open ownership proof", exact: true }),
   ).toBeVisible();
+  await expect(staff.locator(".live-staff-photos img")).toHaveCount(4);
+  await staff.getByRole("checkbox", { name: /^I checked the identity/ }).check();
   await staff
-    .getByRole("button", {
-      name: "Complete verification as passed",
-      exact: true,
-    })
+    .getByRole("button", { name: "Approve and publish", exact: true })
     .click();
+  await expect(staff.locator(".staff-live").getByRole("status")).toHaveText(
+    "Approved and published. Clients can now see this listing.",
+  );
   await expect(
-    staff.getByText("Verification passed.", { exact: true }),
+    staff.getByRole("link", { name: "View live listing", exact: true }),
   ).toBeVisible();
-  await staff
-    .getByLabel("Approval date and time (WAT)", { exact: true })
-    .fill(new Date(Date.now() - 120000 + 3600000).toISOString().slice(0, 16));
-  await staff
-    .getByLabel(
-      "The landlord approved the current advertised price and description.",
-      { exact: true },
-    )
-    .check();
-  await staff
-    .getByRole("button", { name: "Record landlord approval", exact: true })
-    .click();
-  await expect(
-    staff.getByText("Landlord approval recorded.", { exact: true }),
-  ).toBeVisible();
-  await transition(staff, "approve");
-  await transition(staff, "publish");
   record = (
     await (
       await staff.request.get(`/api/v1/admin/properties/${draft.id}`)

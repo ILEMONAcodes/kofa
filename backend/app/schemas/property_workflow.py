@@ -74,3 +74,12 @@ class ApprovalInput(Versioned):
     method: Literal["phone", "whatsapp", "email", "in_person"]
     note: str | None = Field(default=None, max_length=2000)
     approved_at: datetime
+
+
+class QuickPublish(StrictModel):
+    """One staff confirmation covering the required checks and the landlord's agreement."""
+
+    checks_confirmed: Literal[True]
+    landlord_approved: Literal[True]
+    approval_method: Literal["phone", "whatsapp", "email", "in_person"]
+    version: int = Field(strict=True, ge=1)

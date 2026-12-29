@@ -8,6 +8,7 @@ from sqlalchemy import func, select
 
 from app.models.identity import AuditLog
 from app.models.property import (
+    Landlord,
     LandlordApproval,
     PropertyStatusHistory,
     PropertyVerification,
@@ -182,7 +183,7 @@ def test_all_transition_pairs(db, client, record, status, action):
 
 
 @pytest.mark.parametrize("role", [None, "client", "staff", "admin"])
-@pytest.mark.parametrize("route", ["transition", "verification", "complete", "approval"])
+@pytest.mark.parametrize("route", ["transition", "verification", "complete", "approval", "quick"])
 def test_workflow_role_matrix(db, client, record, role, route):
     login(client, db, role)
     prop, _, _ = record
@@ -194,6 +195,16 @@ def test_workflow_role_matrix(db, client, record, role, route):
             {"method": "desk_review", "scope_summary": "Review", "checks": []},
         ),
         "complete": ("POST", "/verification/complete", {"outcome": "failed"}),
+        "quick": (
+            "POST",
+            "/quick-publish",
+            {
+                "checks_confirmed": True,
+                "landlord_approved": True,
+                "approval_method": "phone",
+                "version": 1,
+            },
+        ),
         "approval": (
             "POST",
             "/landlord-approval",
@@ -214,7 +225,7 @@ def test_workflow_role_matrix(db, client, record, role, route):
     if role not in {"staff", "admin"}:
         assert response.status_code == (401 if role is None else 403)
     else:
-        assert response.status_code == (200 if route == "transition" else 409)
+        assert response.status_code == (200 if route in {"transition", "quick"} else 409)
 
 
 @pytest.mark.parametrize(
@@ -479,3 +490,80 @@ def test_missing_property_unknown_query_and_openapi(client, db):
         ("landlord-approval", "post"),
     ]:
         assert "requestBody" in schema["paths"][f"/api/v1/admin/properties/{{id}}/{path}"][method]
+
+
+def quick(client, prop, **changes):
+    body = {
+        "checks_confirmed": True,
+        "landlord_approved": True,
+        "approval_method": "whatsapp",
+        "version": version(client, prop),
+    }
+    body.update(changes)
+    return client.post(url(prop, "/quick-publish"), headers=h(client), json=body)
+
+
+@pytest.mark.parametrize("status", STATUSES)
+def test_quick_publish_from_every_status(db, client, record, status):
+    actor = login(client, db, "staff")
+    prop, _, _ = record
+    prop.status = status
+    db.commit()
+    legal = status in {"submitted", "changes_requested", "in_review", "approved", "unpublished"}
+    offered = client.get(url(prop)).json()["data"]["allowed_workflows"]
+    assert ("quick_publish" in offered) == legal
+    response = quick(client, prop)
+    assert response.status_code == (200 if legal else 409), response.text
+    db.expire_all()
+    assert prop.status == ("published" if legal else status)
+    public = client.get(f"/api/v1/properties/{prop.slug}")
+    assert public.status_code == (200 if legal else 404)
+    if legal:
+        saved = db.scalar(select(LandlordApproval))
+        assert saved.method == "whatsapp" and saved.recorded_by == actor.id
+        assert saved.approved_price_amount == prop.price_amount
+        checked = db.scalar(select(PropertyVerification))
+        assert checked.verified_by == actor.id and checked.status == "passed"
+        entry = db.scalar(select(PropertyStatusHistory))
+        assert (entry.from_status, entry.to_status) == (status, "published")
+        assert db.scalar(select(AuditLog).where(AuditLog.action == "property.quick_published"))
+    else:
+        assert db.scalar(select(func.count()).select_from(PropertyVerification)) == 0
+
+
+def test_quick_publish_needs_both_confirmations_and_current_version(db, client, record):
+    login(client, db, "staff")
+    prop, _, _ = record
+    assert quick(client, prop, checks_confirmed=False).status_code == 422
+    assert quick(client, prop, landlord_approved=False).status_code == 422
+    assert quick(client, prop, approval_method="assumed").status_code == 422
+    assert quick(client, prop, version=99).json()["error"]["code"] == "VERSION_CONFLICT"
+
+
+def test_quick_publish_cannot_bypass_a_blocked_landlord(db, client, record):
+    login(client, db, "admin")
+    prop, _, _ = record
+    db.get(Landlord, prop.landlord_id).blocked_at = datetime.now(UTC)
+    db.commit()
+    detail = client.get(url(prop)).json()["data"]
+    assert detail["publication_holds"] and "quick_publish" not in detail["allowed_workflows"]
+    assert quick(client, prop).status_code == 409
+    assert db.scalar(select(func.count()).select_from(LandlordApproval)) == 0
+
+
+def test_quick_publish_replaces_a_failed_review_and_keeps_valid_records(db, client, record):
+    login(client, db, "staff")
+    prop, _, _ = record
+    assert act(client, prop, "start_review").status_code == 200
+    assert save(client, prop).status_code == 200
+    assert complete(client, prop, "failed").status_code == 200
+    assert quick(client, prop).status_code == 200
+    history = list(db.scalars(select(PropertyVerification)))
+    assert sorted((v.status, v.is_current) for v in history) == [
+        ("failed", False),
+        ("passed", True),
+    ]
+    assert act(client, prop, "unpublish").status_code == 200
+    assert quick(client, prop).status_code == 200
+    assert db.scalar(select(func.count()).select_from(PropertyVerification)) == 2
+    assert db.scalar(select(func.count()).select_from(LandlordApproval)) == 1

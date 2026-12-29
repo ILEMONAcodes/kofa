@@ -208,6 +208,31 @@
   align-items: center;
   gap: 12px;
 }
+.live-staff-photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  gap: 8px;
+}
+.live-staff-photos img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 12px;
+}
+.live-staff-target {
+  scroll-margin: 16px;
+}
+.live-staff-confirm {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 48px;
+}
+.live-staff-confirm input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
 .staff-live h1 {
   font-size: 30px;
   font-weight: 720;
